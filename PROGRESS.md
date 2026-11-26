@@ -11,7 +11,7 @@ Nov 26, 2026 · Omolayo Temitayo Samuel
 | Idea and name | Done: Helikia, private over-18 proof from a mobile ID |
 | Architecture | Done: see `ARCHITECTURE.md` |
 | AKINDO registration (Discord + Telegram IDs) | To do Thursday |
-| Current gate | G1: does the P-256 + SHA-256 circuit compile and prove (G2 passed 26 Nov) |
+| Current gate | G4 Preprod (G1, G2, G3 passed 26 Nov; deploy/admin/pass scripts still to write) |
 
 Rule for this file: tick a gate only with evidence (a command's output, a transaction hash, a screenshot) pasted under it.
 
@@ -30,7 +30,16 @@ G1 is the project's biggest risk. If G1 and its fallback both fail on Thursday, 
 
 ### Gate evidence
 
-- G1:
+- G1: **PASSED 26 Nov** (Codespace, 4 vCPU / 16 GB).
+  - `compact compile --skip-zk`: clean on the first try, with `secp256r1EcdsaVerify`, `persistentHash<Bytes<508>>`, point coordinates cast to `Bytes<32>`, and constant `slice<32>(msg, 98)` / `slice<26>(item, 74)`.
+  - `npm run compile` (with keys): exit 0 in **111 s**, peak RAM about 3.2 GB. Prover keys: `provePass.prover` 235 MB, `addIssuer.prover` 29 MB, `registerSite.prover` 11 MB. The compiler prints no row count, so prover key size stands in for circuit size.
+  - `npm run test:sim`: 17 passed (happy path plus every guard; see G3).
+  - First local `provePass` proof (proof server 9.0.2, `npm run validate -- --keep-net`):
+    ```
+    HELIKIA_PROOF_SECONDS=61.2 TOTAL_SECONDS=78.7
+    provePass: proof 61.2s; prove+submit 78.7s
+    ```
+    **61.2 s, under the 3-minute limit.** No fallback needed; SIG_LEN stays 508.
 - G2: **PASSED 26 Nov** (Codespace, `examples/helikia`). Layout constants printed by `npm run issue` (identical for alice, bob, carol):
   ```
   ITEM_LEN     100
@@ -50,7 +59,18 @@ G1 is the project's biggest risk. If G1 and its fallback both fail on Thursday, 
   REJECT  /tmp/g2/rogue.json  (Untrusted issuer)
   REJECT  /tmp/g2/under18.json  (Not an over-18 item)
   ```
-- G3:
+- G3: **PASSED 26 Nov** (local network). `npm run validate -- --keep-net`:
+  ```
+  ✓ issuer/layout.test.ts (15 tests)
+  ✓ src/test/helikia.test.ts (3 tests) 150481ms
+    ✓ deploys the contract 17457ms
+    ✓ admin adds the demo issuer and registers the shop 52998ms
+    ✓ holder proves over-18 for the shop; the session appears; a replay is refused 78816ms
+  Tests  18 passed (18)
+  ✔ validate passed
+  ```
+  Local contract: `de9831d182d42e05f49123f8bf98e92e7c01a226a0c16b09a4a7f94718c1395a`. The pass used the committed `creds/alice.json` and `issuer/ds.pub.json`, and `sessions[session] == shop` was read back from the indexer. A replay with the same credential, site and hour was refused (`Credential already used on this site this hour`).
+  `npm run test:sim`: **17 passed, 0 failed.** The traps, each asserting its exact message: untrusted issuer (the witness refuses it, and with a lying path the circuit returns `Untrusted issuer`), path for another issuer, tampered item, `age_over_18 = false`, altered Sig_structure, swapped signature, replay, different site allowed, next hour allowed, reused session, unknown site, non-admin `addIssuer`/`registerSite`, epoch not started or over (sim block time), and privacy (Sig_structure, credential hash, signature, item and its salt, issuer X/Y, family_name and birth_date items, admin secret: none in public state).
 - G4:
 
 ## Day-by-day plan
@@ -63,14 +83,14 @@ G1 is the project's biggest risk. If G1 and its fallback both fail on Thursday, 
 - [ ] Install the Midnight Expert and Kapa MCP plugins
 - [ ] Create a Blockfrost account + Midnight Preprod project (BLOCKFROST_PROJECT_ID, needed Saturday)
 - [x] Write `issuer/`: generate a P-256 issuer key, emit a fixed-length test mdoc, print `DIGEST_OFF`, `TAIL_OFF` (replaces `ID_OFF`, BUILD.md §0 #7), `ITEM_LEN`, `SIG_LEN` (**G2**)
-- [ ] Write the minimal circuit: signature check + item digest check only; compile, generate keys, time one proof (**G1**)
+- [x] Write the circuit (went straight to the full BUILD.md §5 contract); compile, generate keys, time one proof (**G1**)
 
 ### Friday 27 Nov — full contract, local
 
-- [ ] Add the issuer Merkle tree, site map, nullifier set, counter, `Misc` pass event, admin commitment
-- [ ] Simulator tests: happy path plus each trap (untrusted issuer, tampered item, false value, altered MSO, replay, non-admin)
-- [ ] `prover/`: build witnesses from the stored mdoc; call `provePass` through Midnight.js 5.0.1
-- [ ] Deploy locally and run the whole flow (**G3**)
+- [x] Add the issuer Merkle tree, site map, nullifier set, counter, admin commitment (`sessions` map instead of the `Misc` event, BUILD.md §0 #4)
+- [x] Simulator tests: happy path plus each trap (untrusted issuer, tampered item, false value, altered MSO, replay, non-admin)
+- [x] Witnesses from the stored mdoc (`contract/witnesses.ts` + `issuer/credential.ts parseCredential`); `provePass` through Midnight.js 5.0.1 in the devnet test. Still to do: `scripts/admin.ts`, `scripts/pass.ts`, admin secret via `src/keys.ts` for deploy
+- [x] Deploy locally and run the whole flow (**G3**)
 
 ### Saturday 28 Nov — Preprod and the pages
 
@@ -130,5 +150,8 @@ The technical gate is automatic: missing any of these can disqualify the entry b
 | 26 Nov | Build in a **GitHub Codespace** (4-core / 16 GB, `.devcontainer/`), not local WSL2 + Docker | Laptop has 19 GB free, not enough for WSL Ubuntu + Docker Desktop. Compact ships no Windows binary (only Linux/macOS). The Codespace gives Linux + Docker-in-Docker, so `env:up`, the proof server, devnet and Preprod deploy all run unchanged. Browser wallet reaches the proof server via `gh codespace ports forward 6300:6300` |
 | 26 Nov | `SIG_LEN` = 508 bytes, not the ~330–420 BUILD.md estimated | The full ISO-shaped MSO (5 digests, device key, 3 dates) is 488 bytes. 508 + SHA padding = 9 blocks in-circuit. Keep it for G1. If proving is over 3 min, shrink the MSO (fewer digests first) per the G1 fallback |
 | 26 Nov | Issuer secret `issuer/.keys/ds.json` lives in the Codespace, with a gitignored backup on the laptop | Losing it means the demo credentials no longer match a key you can sign more with |
+| 26 Nov | Dropped `rotateAdmin` from the MVP | A `sealed` field can't be rewritten after the constructor (BUILD.md §5 note). Admin rotation is roadmap |
+| 26 Nov | The honest `issuerPath` witness refuses an untrusted issuer itself; the circuit's `Untrusted issuer` / `Path is not for this issuer` guards are tested with lying witnesses | Clear error before proving, and every circuit guard still has a negative test with its exact message |
+| 26 Nov | Added a `time` option to `src/test/sim.ts` (passes compact-runtime's `time`) | Lets the epoch guards (test 12) run in memory instead of only on devnet |
 
 Add a row here every time a gate fails or scope changes.
