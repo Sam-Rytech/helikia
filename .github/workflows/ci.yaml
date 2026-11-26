@@ -161,9 +161,10 @@ jobs:
         if: env.RUN == 'true' && matrix.example == 'helikia'
         run: |
           npm run test:issuer
-          npm run typecheck -w @midnight-ntwrk/example-helikia-ui
-          npm run test:unit -w @midnight-ntwrk/example-helikia-ui
-          npm run build -w @midnight-ntwrk/example-helikia-ui
+          cd ui
+          npm run typecheck
+          npm run test:unit
+          npm run build
 
       # SPEC.md against the compiled contract and the sim tests (examples with
       # a design card only).
