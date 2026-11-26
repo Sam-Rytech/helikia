@@ -83,6 +83,7 @@ G1 is the project's biggest risk. If G1 and its fallback both fail on Thursday, 
   ✖ under-18: Credential rejected off chain: Not an over-18 item
   status: issuers 1, sites 1, passes 2, sessions 2
   ```
+  Browser app (`examples/helikia/ui`), 26 Nov: typecheck clean, `test:unit` **67 passed** (including the real circuits in memory with `creds/alice.json`), and the production build passes. In the browser pane on the local devnet (contract `d2558b6a…8f44`): `/shop` loaded the contract and registered site with no wallet; `npm run pass -- --cred creds/alice.json --session <the shop's session>` proved in 52.8 s (block 188), and the shop unlocked by itself ("Age verified"). `/verify` then showed "This session passed the 18+ check for Vinoteca (demo)", 2 passes. Not yet run: proving from `/wallet` with Lace or 1AM.
 - G4:
 
 ## Day-by-day plan
@@ -115,9 +116,9 @@ Preprod checklist (all go in the gitignored repo-root `.env.preprod`, in the Cod
 
 - [ ] Fund a wallet from the Preprod faucet; register DUST
 - [ ] Deploy to Preprod; record the contract address
-- [ ] `wallet/` page: import the test credential, "Verify age" button
-- [ ] `merchant/` shop page: locked until a pass for its site ID appears
-- [ ] `verify/` public checker: reads passes from the indexer with an explicit offset, no wallet
+- [x] `/wallet` page: import the test credential (ID card with redactions), "Prove I'm 18 or over", step progress with seconds. Real-wallet run still to do
+- [x] `/shop` page: locked until a pass for its session appears (tested on local devnet)
+- [x] `/verify` public checker: reads the `sessions` map from the indexer, no wallet (tested on local devnet)
 - [ ] One real pass on Preprod; save the transaction hash (**G4**)
 
 ### Sunday 29 Nov — make it judgeable
@@ -172,5 +173,7 @@ The technical gate is automatic: missing any of these can disqualify the entry b
 | 26 Nov | Dropped `rotateAdmin` from the MVP | A `sealed` field can't be rewritten after the constructor (BUILD.md §5 note). Admin rotation is roadmap |
 | 26 Nov | The honest `issuerPath` witness refuses an untrusted issuer itself; the circuit's `Untrusted issuer` / `Path is not for this issuer` guards are tested with lying witnesses | Clear error before proving, and every circuit guard still has a negative test with its exact message |
 | 26 Nov | Added a `time` option to `src/test/sim.ts` (passes compact-runtime's `time`) | Lets the epoch guards (test 12) run in memory instead of only on devnet |
+| 26 Nov | Ejected `examples/helikia/ui` from the new:ui generator (removed `new-ui.json`, `.template-files`, `verification.json`, its VERIFIED.md row) | The template gates every page behind a wallet connection, but `/shop` and `/verify` must work without one. One app, three routes, built on the template's wallet and provider code. CI's generic UI job no longer covers it: add a helikia UI step on Sunday |
+| 26 Nov | Holder private state in memory, not persistent IndexedDB | No passphrase step in the demo. The credential lives only in that tab and is gone when it closes |
 
 Add a row here every time a gate fails or scope changes.

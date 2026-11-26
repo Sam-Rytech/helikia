@@ -1,36 +1,55 @@
-# Helikia UI
+# Helikia browser app
 
-Browser frontend for `examples/helikia`: connect a Midnight wallet,
-deploy or join the contract, watch its public ledger, and call its circuits.
+One Vite + React app with three pages:
 
-Scaffolded by `npm run new:ui helikia` from `packages/mnkit/templates/ui/`. See
-`AGENTS.md` next to this file for which files are template-owned and
-which are yours, and for the verification checklist.
+| Page | Who | Needs a wallet? | What it does |
+|---|---|---|---|
+| `/shop` | the merchant (Vinoteca, a demo wine shop) | No | Locks checkout, sends the customer to `/wallet` with its site id and a fresh session id, and polls the contract's public `sessions` map every 4 s. Checkout unlocks when the pass lands. |
+| `/wallet` | the holder | Yes (Lace or 1AM) | Imports a `creds/*.json` test credential into this tab only, shows it as an ID card with everything but "Over 18" redacted, and proves `provePass` for the shop that asked. |
+| `/verify` | anyone | No | Reads the contract's public state straight from a Midnight indexer: whether a session passed, and for which site, plus totals. |
 
-TODO: describe what this UI adds on top of the scaffold.
+This UI started from `npm run new:ui` and was then **ejected** (no `new-ui.json`), because the
+template puts every page behind a wallet connection and the shop and checker must work
+without one. The wallet, provider and proving plumbing is still the template's.
 
-## Run
+## Run it locally
+
+From `examples/helikia`, with the full compile done (`npm run compile`):
 
 ```bash
-npm run compile -w @midnight-ntwrk/example-helikia          # contract first
-cd examples/helikia && npm run env:up && npm run wait:dust  # local devnet
-npm run dev -w @midnight-ntwrk/example-helikia-ui           # http://localhost:5173
+npm run env:up && npm run wait:dust
+npm run deploy
+npm run admin -- add-issuer
+npm run admin -- register-site
+cd ui && npm run dev
 ```
 
-On the local devnet, give your browser wallet DUST (and NIGHT) with
-`npm run fund:wallet <mn_dust_…> [mn_addr_…]`, run from the repo root (npm runs
-only the current workspace's scripts). The page prints the exact command when the connected wallet has no DUST.
+Open http://localhost:5173/shop. The contract address comes from `deployments/<network>.json`
+(or `?contract=` in the URL). The wallet page needs a Midnight browser wallet set to the
+same network, with DUST: on the local devnet the page prints the `npm run fund:wallet` command
+for your wallet.
 
-If a deploy or call fails with `Failed to fetch` before proving starts, check
-the indexer in the wallet's network settings. The UI uses the endpoints the
-wallet reports, and the old `indexer.mainnet.midnight.network` and
-`indexer.preprod.midnight.network` hosts return 410 Gone.
+In a GitHub Codespace, forward the ports to your machine first:
+`gh codespace ports forward 5173:5173 8088:8088 6300:6300 -c <codespace>`.
 
-## Scripts
+**Preprod:** put `VITE_BLOCKFROST_PROJECT_ID=<id>` in `ui/.env.local` (gitignored) for the
+wallet-free pages. Anything in a browser bundle is public, so use a free, rate-limited key.
+The browser wallet uses its own indexer setting.
 
-| Script | What it does |
-|---|---|
-| `dev` | copies ZK assets into `public/`, then runs Vite |
-| `build` | copies ZK assets, typechecks, builds to `dist/` |
-| `typecheck` | `tsc -b` |
-| `test:unit` | vitest (jsdom + an in-memory circuit test) |
+A static host needs a rewrite of every path to `index.html` (the routes are History API paths).
+
+## Checks
+
+```bash
+npm run typecheck -w @midnight-ntwrk/example-helikia-ui
+npm run test:unit -w @midnight-ntwrk/example-helikia-ui   # includes the real circuits, in memory
+npm run build -w @midnight-ntwrk/example-helikia-ui
+```
+
+## Verified so far
+
+- Typecheck, 67 unit tests and the production build pass.
+- In a browser on the local devnet, without a wallet: `/shop` loads the contract and the
+  registered site, unlocks by itself when a pass for its session lands (proved with
+  `npm run pass -- --session <the shop's session>`), and `/verify` confirms the pass.
+- **Not yet verified:** proving from `/wallet` with a real browser wallet (Lace or 1AM), locally and on Preprod.

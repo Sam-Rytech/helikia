@@ -48,3 +48,5 @@ packages/*/LICENSE
 
 # Helikia
 **/issuer/.keys/
+
+**/ui/.env.local
