@@ -1,7 +1,7 @@
 // /shop: the merchant. A demo wine shop whose checkout stays locked until a
 // Helikia pass for this browser's session id lands on chain. No wallet: it
 // only polls the contract's public `sessions` map through the indexer.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DEMO_SITE_LABEL,
@@ -9,22 +9,36 @@ import {
   type Net,
   readPublicLedger,
   randomSession,
+  fromHex,
   siteIdOf,
   toHex,
 } from "@/lib/helikia-public";
 import { navigate } from "@/lib/router";
 
 const WINES = [
-  { name: "Douro tinto", detail: "Red · Portugal · 2021", price: "€14.00" },
-  { name: "Albariño", detail: "White · Rías Baixas · 2023", price: "€17.50" },
-  { name: "Vinho verde rosé", detail: "Rosé · Minho · 2024", price: "€11.00" },
+  { name: "Douro tinto", detail: "Red, Portugal, 2021", price: "€14.00" },
+  { name: "Albariño", detail: "White, Rías Baixas, 2023", price: "€17.50" },
+  { name: "Vinho verde rosé", detail: "Rosé, Minho, 2024", price: "€11.00" },
 ];
 
 type Gate = "locked" | "waiting" | "verified";
 
 export function ShopPage({ net, contract }: { net: Net; contract: string }) {
-  // One session per page load: the merchant hands it only to its own customer.
-  const session = useMemo(() => toHex(randomSession()), []);
+  // One checkout session per browser tab, kept until the customer starts a new
+  // checkout, so coming back from the wallet in the same tab resumes it. The
+  // merchant hands it only to its own customer.
+  const [session, setSession] = useState<string>(() => {
+    const key = `helikia:shop-session:${net}:${contract}`;
+    try {
+      const saved = window.sessionStorage.getItem(key);
+      if (saved && /^[0-9a-f]{64}$/.test(saved)) return saved;
+      const fresh = toHex(randomSession());
+      window.sessionStorage.setItem(key, fresh);
+      return fresh;
+    } catch {
+      return toHex(randomSession());
+    }
+  });
   const [siteId, setSiteId] = useState<string | null>(null);
   const [gate, setGate] = useState<Gate>("locked");
   const [problem, setProblem] = useState<string | null>(null);
@@ -34,7 +48,7 @@ export function ShopPage({ net, contract }: { net: Net; contract: string }) {
     void siteIdOf(DEMO_SITE_NAME).then((b) => setSiteId(toHex(b)));
   }, []);
 
-  // Poll every 4 s while waiting (and once at the start, to check the setup).
+  // Poll every 4 s until the pass lands (the first read also checks the setup).
   useEffect(() => {
     if (!contract || gate === "verified") return;
     let stop = false;
@@ -42,23 +56,23 @@ export function ShopPage({ net, contract }: { net: Net; contract: string }) {
       try {
         const l = await readPublicLedger(net, contract);
         if (stop) return;
-        const sid = siteId ? Uint8Array.from(siteId.match(/../g)!.map((h) => parseInt(h, 16))) : null;
+        const sid = siteId ? fromHex(siteId) : null;
         if (sid && !l.sites.member(sid)) {
           setProblem("This shop isn't registered with the Helikia contract yet (npm run admin -- register-site).");
           return;
         }
         setProblem(null);
-        const s = Uint8Array.from(session.match(/../g)!.map((h) => parseInt(h, 16)));
+        const s = fromHex(session);
         if (l.sessions.member(s) && toHex(l.sessions.lookup(s)) === siteId) setGate("verified");
       } catch (e) {
         if (!stop) setProblem(e instanceof Error ? e.message : String(e));
       }
     };
     void tick();
-    const id = gate === "waiting" ? window.setInterval(() => void tick(), 4000) : undefined;
+    const id = window.setInterval(() => void tick(), 4000);
     return () => {
       stop = true;
-      if (id) window.clearInterval(id);
+      window.clearInterval(id);
     };
   }, [net, contract, siteId, session, gate]);
 
@@ -147,6 +161,23 @@ export function ShopPage({ net, contract }: { net: Net; contract: string }) {
               >
                 Check this pass yourself
               </a>
+              <button
+                type="button"
+                className="text-sm text-muted-foreground underline underline-offset-4"
+                onClick={() => {
+                  const fresh = toHex(randomSession());
+                  try {
+                    window.sessionStorage.setItem(`helikia:shop-session:${net}:${contract}`, fresh);
+                  } catch {
+                    // per-tab convenience only
+                  }
+                  setSession(fresh);
+                  setOrdered(false);
+                  setGate("locked");
+                }}
+              >
+                Start a new checkout
+              </button>
             </div>
           </div>
         )}

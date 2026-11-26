@@ -36,6 +36,7 @@ import {
 import { createInitialPrivateState } from "@/midnight/contract";
 import type { HelikiaProviders } from "@/midnight/providers";
 import { useMidnightProviders } from "@/providers/midnight-providers";
+import { navigate } from "@/lib/router";
 
 type Phase = "idle" | "checking" | "proving" | "submitting" | "done" | "failed";
 const STEPS: { phase: Phase; label: string }[] = [
@@ -274,7 +275,19 @@ export function WalletPage({ net }: { net: Net }) {
           {phase === "done" && (
             <div className="rounded-md bg-pass-soft p-4 text-sm text-pass">
               <p className="font-semibold">{siteLabel ?? "The site"} now knows you're 18 or over.</p>
-              <p className="mt-1">Go back to the shop tab: checkout unlocks within a few seconds.</p>
+              <p className="mt-1">
+                Checkout unlocks in the shop within a few seconds.{" "}
+                <a
+                  href="/shop"
+                  className="font-semibold underline underline-offset-4"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate(`/shop?${new URLSearchParams({ net: walletNet, contract: address }).toString()}`);
+                  }}
+                >
+                  Back to the shop
+                </a>
+              </p>
               {txId && <p className="mt-2 break-all font-mono text-xs">tx {txId}</p>}
             </div>
           )}
