@@ -247,8 +247,13 @@ export async function precheckPass(
   if (!l.sites.member(site)) return "This shop isn't registered with Helikia.";
   if (l.sessions.member(session)) return "This checkout session was already used. Go back to the shop and start again.";
   const { x, y } = imported.credential.issuerPub;
-  if (l.issuers.findPathForLeaf(pureCircuits.issuerLeaf({ x, y, identity: false })) === undefined)
-    return "Your credential's issuer isn't on Helikia's trust list.";
+  let leaf: Uint8Array;
+  try {
+    leaf = pureCircuits.issuerLeaf({ x, y, identity: false });
+  } catch {
+    return "The issuer key in this credential isn't a valid P-256 key.";
+  }
+  if (l.issuers.findPathForLeaf(leaf) === undefined) return "Your credential's issuer isn't on Helikia's trust list.";
   const h = await sha256(imported.credential.sigStructure);
   if (l.nullifiers.member(pureCircuits.nullifierOf(h, site, epoch)))
     return "You already verified with this credential at this shop in the last hour. Try again next hour, or use another credential.";

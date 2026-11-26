@@ -112,8 +112,14 @@ describe("helikia contract with the demo files (in memory)", () => {
     const alice = parseCredentialFile(ALICE_JSON);
     const session = crypto.getRandomValues(new Uint8Array(32));
     expect(await precheckPass(ledger(state), alice, await siteIdOf("nope"), session, EPOCH)).toMatch("isn't registered");
-    const rogue = { ...alice, credential: { ...alice.credential, issuerPub: { x: 1n, y: 2n } } };
+    // A real P-256 key that isn't on the trust list.
+    const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign"]);
+    const raw = new Uint8Array(await crypto.subtle.exportKey("raw", kp.publicKey)); // 04 || X || Y
+    const big = (b: Uint8Array) => BigInt(`0x${toHex(b)}`);
+    const rogue = { ...alice, credential: { ...alice.credential, issuerPub: { x: big(raw.slice(1, 33)), y: big(raw.slice(33)) } } };
     expect(await precheckPass(ledger(state), rogue, site, session, EPOCH)).toMatch("isn't on Helikia's trust list");
+    const offCurve = { ...alice, credential: { ...alice.credential, issuerPub: { x: 1n, y: 2n } } };
+    expect(await precheckPass(ledger(state), offCurve, site, session, EPOCH)).toMatch("isn't a valid P-256 key");
   });
 });
 
