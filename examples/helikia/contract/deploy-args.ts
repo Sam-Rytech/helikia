@@ -30,6 +30,8 @@ import {
   // @generated-stub end deploy-imports
 } from './index.js';
 import { createHelikiaPrivateState } from './witnesses.js';
+import { ITEM_TAIL_HASH } from '../issuer/template.js';
+// TODO(G3): the admin secret comes from src/keys.ts (as in examples/voting), not an empty state.
 
 export const deployables: Record<string, Deployable<any>> = {
   'helikia': deployable<Contract>({
@@ -40,8 +42,9 @@ export const deployables: Record<string, Deployable<any>> = {
     initialPrivateState: createHelikiaPrivateState(),
     // @generated-stub end private-state
     args: (ctx: DeployContext) => [
-      // @generated-stub begin constructor-args sha=406ff73f3503
-      new Uint8Array(32), // TODO tailHash: Bytes<32>
+      // @generated-stub begin constructor-args sha=edited
+      // itemTailHash = sha256(6b"age_over_18"6c"elementValue"f5): public, recomputable.
+      ITEM_TAIL_HASH,
       // @generated-stub end constructor-args
     ],
   }),

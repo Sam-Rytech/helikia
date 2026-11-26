@@ -26,8 +26,13 @@ import { MidnightWalletProvider, startWallet } from '../wallet.js';
 import pino from 'pino';
 
 import { getConfig } from '../config.js';
-import { buildProviders, ledgerState, type HelikiaProviders } from '../providers.js';
-import { createHelikiaPrivateState } from '../../contract/witnesses.js';
+import { buildProviders, ledgerState, type HelikiaCircuits, type HelikiaProviders } from '../providers.js';
+import { readFileSync } from 'node:fs';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex, randomBytes, utf8ToBytes } from '@noble/hashes/utils.js';
+import { createHelikiaPrivateState, type HelikiaPrivateState } from '../../contract/witnesses.js';
+import { parseCredential } from '../../issuer/credential.js';
+import { ITEM_TAIL_HASH } from '../../issuer/template.js';
 import {
   CompiledHelikiaContract,
   Contract,
@@ -46,6 +51,17 @@ import {
 globalThis.WebSocket = WebSocket;
 
 const PRIVATE_STATE_ID = 'AliceHelikiaState';
+// The holder's credential lives under its own private-state id, as it would in
+// a separate wallet page; the admin secret never sits next to it.
+const HOLDER_STATE_ID = 'HolderHelikiaState';
+// A fresh admin secret per run (tests only; scripts/deploy.ts keeps a real one).
+const ADMIN_SECRET = randomBytes(32);
+const SHOP = sha256(utf8ToBytes('helikia:site:helikia-demo-wine-shop'));
+// Committed demo files: the trusted issuer's public key and Alice's test credential.
+const readJson = (rel: string) => JSON.parse(readFileSync(new URL(rel, import.meta.url), 'utf8')) as unknown;
+const DS_PUB = readJson('../../issuer/ds.pub.json') as { x: string; y: string };
+const ALICE = parseCredential(readJson('../../creds/alice.json'));
+const currentEpoch = () => BigInt(Math.floor(Date.now() / 1000 / 3600));
 
 const logger = pino({
   level: process.env['LOG_LEVEL'] ?? 'info',
@@ -134,13 +150,11 @@ describe(`Helikia Contract (${network})`, () => {
     const deployed: DeployedContract<Contract> = await deployContract(providers, {
       compiledContract: CompiledHelikiaContract,
       privateStateId: PRIVATE_STATE_ID,
-      // @generated-stub begin private-state sha=16a5c2228469
-      initialPrivateState: createHelikiaPrivateState(),
+      // @generated-stub begin private-state sha=edited
+      initialPrivateState: createHelikiaPrivateState({ adminSecret: ADMIN_SECRET }),
       // @generated-stub end private-state
-      // @generated-stub begin constructor-args sha=01927051bb0c
-      args: [
-        new Uint8Array(32), // TODO tailHash: Bytes<32>
-      ],
+      // @generated-stub begin constructor-args sha=edited
+      args: [ITEM_TAIL_HASH],
       // @generated-stub end constructor-args
     });
 
@@ -150,28 +164,77 @@ describe(`Helikia Contract (${network})`, () => {
     expect(contractAddress.length).toBeGreaterThan(0);
   });
 
-  // One it.todo per impure circuit, written by `npm run new:example -- helikia --derive`.
-  // @generated-stub begin circuits sha=1fae8caae649
-  it.todo('addIssuer(pk: Secp256r1Point)');
-  it.todo('registerSite(siteId: Bytes<32>)');
-  it.todo('provePass(siteId: Bytes<32>, sessionId: Bytes<32>, epoch: Uint<0..4294967295>)');
-  // Pure circuits (adminKey, issuerLeaf, nullifierOf) never reach the chain: test them in the sim test, not here.
+  // @generated-stub begin circuits sha=edited
+  // Every circuit is exercised by the flow below.
   // @generated-stub end circuits
 
-  // TODO: add circuit-interaction tests. `submitCallTx` and `queryLedger` are
-  // imported/defined for you. Example shape:
-  //
-  // it('does the thing', async () => {
-  //   await submitCallTx(providers, {
-  //     compiledContract: CompiledHelikiaContract,
-  //     contractAddress,
-  //     privateStateId: PRIVATE_STATE_ID,
-  //     circuitId: 'yourCircuit',
-  //     args: [/* circuit args */],
-  //   });
-  //   const state = await queryLedger();
-  //   expect(state.someField).toEqual(/* expected */);
-  // });
-  void submitCallTx;
-  void queryLedger;
+  const call = (privateStateId: string, circuitId: HelikiaCircuits, args: unknown[]) =>
+    submitCallTx(providers, {
+      compiledContract: CompiledHelikiaContract,
+      contractAddress,
+      privateStateId,
+      circuitId,
+      args,
+    } as never);
+
+  it('admin adds the demo issuer and registers the shop', async () => {
+    await call(PRIVATE_STATE_ID, 'addIssuer', [
+      { x: BigInt(`0x${DS_PUB.x}`), y: BigInt(`0x${DS_PUB.y}`), identity: false },
+    ]);
+    await call(PRIVATE_STATE_ID, 'registerSite', [SHOP]);
+    const l = await queryLedger();
+    expect(l.issuerCount).toBe(1n);
+    expect(l.sites.member(SHOP)).toBe(true);
+  });
+
+  it('holder proves over-18 for the shop; the session appears; a replay is refused', async () => {
+    const holderState: HelikiaPrivateState = createHelikiaPrivateState({ credential: ALICE });
+    await providers.privateStateProvider.forContract(contractAddress).set(HOLDER_STATE_ID, holderState);
+
+    // Time the proof itself (the proof server's work), separately from the submit.
+    const proofTimes: number[] = [];
+    const inner = providers.proofProvider;
+    providers = {
+      ...providers,
+      proofProvider: {
+        supportedEras: inner.supportedEras,
+        proveTx: async (...a: Parameters<typeof inner.proveTx>) => {
+          const t0 = performance.now();
+          try {
+            return await inner.proveTx(...a);
+          } finally {
+            proofTimes.push((performance.now() - t0) / 1000);
+          }
+        },
+      } as typeof inner,
+    };
+
+    const session = randomBytes(32);
+    const t0 = performance.now();
+    let epoch = currentEpoch();
+    try {
+      await call(HOLDER_STATE_ID, 'provePass', [SHOP, session, epoch]);
+    } catch (e) {
+      // The hour turned between reading the clock and the block: retry once.
+      if (!String(e).includes('Epoch is over')) throw e;
+      epoch = currentEpoch();
+      await call(HOLDER_STATE_ID, 'provePass', [SHOP, session, epoch]);
+    }
+    const total = (performance.now() - t0) / 1000;
+    logger.info(
+      `provePass: proof ${proofTimes.map((t) => `${t.toFixed(1)}s`).join(', ')}; prove+submit ${total.toFixed(1)}s`,
+    );
+    console.log(`HELIKIA_PROOF_SECONDS=${proofTimes.at(-1)?.toFixed(1)} TOTAL_SECONDS=${total.toFixed(1)}`);
+
+    const l = await queryLedger();
+    expect(l.passes).toBe(1n);
+    expect(l.sessions.member(session)).toBe(true);
+    expect(bytesToHex(l.sessions.lookup(session))).toBe(bytesToHex(SHOP));
+
+    // Same credential, same site, same hour: refused locally, before proving.
+    await expect(call(HOLDER_STATE_ID, 'provePass', [SHOP, randomBytes(32), epoch])).rejects.toThrow(
+      'Credential already used on this site this hour',
+    );
+    expect((await queryLedger()).passes).toBe(1n);
+  });
 });
