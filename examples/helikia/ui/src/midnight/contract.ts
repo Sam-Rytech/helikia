@@ -41,7 +41,7 @@ export const PRIVATE_STATE_ID = "helikiaPrivateState";
  * ui/new-ui.json): encrypted in IndexedDB,
  * unlocked by a passphrase each session, so it survives reloads.
  */
-export const PRIVATE_STATE_STORAGE: PrivateStateStorage = "persistent";
+export const PRIVATE_STATE_STORAGE: PrivateStateStorage = "memory";
 
 /** Where copy-zk.mjs puts the keys and zkir, relative to the page origin. */
 export const ZK_ASSETS_PATH = "managed/helikia";
