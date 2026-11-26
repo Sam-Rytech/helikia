@@ -1,0 +1,94 @@
+name: Helikia
+
+# This repo's own CI. The inherited ci.yaml only runs in
+# midnightntwrk/midnight-examples, so it skips here. This runs the Helikia
+# checks that need no Docker: full compile (Compact 0.36.1, proving keys),
+# typecheck, the in-memory contract tests, the credential-layout tests and the
+# browser app (typecheck, unit tests with the real circuits, build). The local
+# devnet suite runs on demand (workflow_dispatch input) because it is slow.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      devnet:
+        description: Also run the local-network end-to-end tests (Docker, ~15 min)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: helikia-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  helikia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: examples/helikia
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  #v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Compact Compiler
+        uses: midnightntwrk/setup-compact-action@836895c8fffbbea6bd986af2b17e8941ff29d1f8
+        with:
+          compact-version: '0.36.1'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  #v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Use the pinned npm
+        working-directory: .
+        run: npm install -g npm@11.21.0
+
+      - name: Install dependencies (whole workspace)
+        working-directory: .
+        run: npm ci
+
+      - name: Compile contract (with proving keys)
+        run: npm run compile
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: In-memory contract tests (every guard, privacy invariants)
+        run: npm run test:sim
+
+      - name: Credential layout tests
+        run: npm run test:issuer
+
+      - name: SPEC.md against the contract
+        working-directory: .
+        run: npm run spec:lint -- helikia
+
+      - name: Browser app (typecheck, unit tests, build)
+        working-directory: examples/helikia/ui
+        run: |
+          npm run typecheck
+          npm run test:unit
+          npm run build
+
+      - name: Local network end to end
+        if: github.event_name == 'workflow_dispatch' && inputs.devnet
+        run: |
+          npm run env:up
+          npm run wait:dust
+          npm run test:local
+
+      - name: Stop local network
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.devnet
+        run: npm run env:down
