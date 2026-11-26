@@ -1,0 +1,24 @@
+{
+  "name": "helikia",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  "hostRequirements": {
+    "cpus": 4,
+    "memory": "16gb",
+    "storage": "32gb"
+  },
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
+  "remoteEnv": {
+    "PATH": "${containerEnv:PATH}:/home/node/.local/bin:/home/node/.cargo/bin"
+  },
+  "forwardPorts": [5173, 6300, 8088, 9944],
+  "portsAttributes": {
+    "5173": { "label": "Helikia UI (vite)" },
+    "6300": { "label": "Proof server" },
+    "8088": { "label": "Indexer (local net)" },
+    "9944": { "label": "Node (local net)" }
+  }
+}
