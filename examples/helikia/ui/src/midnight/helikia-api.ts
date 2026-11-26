@@ -19,6 +19,8 @@ import {
   ledger,
   type Ledger,
 } from "./contract";
+import type { HelikiaCredential } from "../../../contract/witnesses.js";
+import { pureCircuits } from "./contract";
 import { contractStateData } from "./providers";
 import type { HelikiaProviders } from "./providers";
 
@@ -128,4 +130,141 @@ export function ledger$(
   return providers.publicDataProvider
     .contractStateObservable(address, { type: "latest" })
     .pipe(map(({ value }) => ledger(contractStateData(value))));
+}
+
+// ---------------------------------------------------------------------------
+// Holder side (the /wallet page). Browser-only: no @noble, WebCrypto for SHA-256.
+// The circuit itself re-checks everything locally before proving; these
+// pre-checks only turn a doomed call into a readable message before the
+// minute-long proof starts.
+// ---------------------------------------------------------------------------
+
+
+/** Layout of the fixed test-mdoc template (issuer/template.ts; asserted by issuer/layout.test.ts). */
+export const SIG_LEN = 508;
+export const ITEM_LEN = 100;
+
+export type ImportedCredential = {
+  displayName: string;
+  validUntil: string;
+  issuerKeyHex: string;
+  /** The holder's own attributes, decoded from the signed items (shown only on this device). */
+  familyName: string | null;
+  givenName: string | null;
+  birthDate: string | null;
+  /** What the signed age_over_18 item says (its last byte: f5 true, f4 false). */
+  over18: boolean;
+  credential: HelikiaCredential;
+};
+
+const hexBytes = (h: unknown, what: string, len?: number): Uint8Array => {
+  if (typeof h !== "string" || !/^([0-9a-f]{2})+$/i.test(h)) throw new Error(`${what} is not hex`);
+  const b = Uint8Array.from(h.match(/../g)!.map((x) => parseInt(x, 16)));
+  if (len !== undefined && b.length !== len) throw new Error(`${what} is ${b.length} bytes; this template needs ${len}`);
+  return b;
+};
+
+/**
+ * Reads the elementValue of an IssuerSignedItemBytes when it is a text string
+ * (optionally under a tag, e.g. birth_date's #6.1004). Display only.
+ */
+function itemText(itemHex: string | undefined): string | null {
+  if (!itemHex) return null;
+  const b = hexBytes(itemHex, "item");
+  const key = Uint8Array.of(0x6c, ...new TextEncoder().encode("elementValue")); // 6c "elementValue"
+  let i = -1;
+  outer: for (let p = 0; p + key.length <= b.length; p++) {
+    for (let j = 0; j < key.length; j++) if (b[p + j] !== key[j]) continue outer;
+    i = p + key.length;
+  }
+  if (i < 0) return null;
+  if (b[i] === 0xd9) i += 3; // tag with a 2-byte number (1004)
+  const head = b[i]!;
+  let len: number;
+  if (head >= 0x60 && head <= 0x77) {
+    len = head - 0x60;
+    i += 1;
+  } else if (head === 0x78) {
+    len = b[i + 1]!;
+    i += 2;
+  } else {
+    return null;
+  }
+  return new TextDecoder().decode(b.slice(i, i + len));
+}
+
+/** Parses a creds/*.json file (format helikia-test-mdoc-v1) for the witnesses. */
+export function parseCredentialFile(json: unknown): ImportedCredential {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const c = json as Record<string, any>;
+  if (c?.format !== "helikia-test-mdoc-v1") throw new Error("That file isn't a Helikia test credential.");
+  const big = (h: unknown, what: string): bigint => {
+    hexBytes(h, what, 32);
+    return BigInt(`0x${h as string}`);
+  };
+  const credential: HelikiaCredential = {
+    sigStructure: hexBytes(c.sigStructure, "sigStructure", SIG_LEN),
+    ageItem: hexBytes(c.ageItem, "ageItem", ITEM_LEN),
+    signature: { r: big(c.signature?.r, "signature r"), s: big(c.signature?.s, "signature s") },
+    issuerPub: { x: big(c.issuerPub?.x, "issuer x"), y: big(c.issuerPub?.y, "issuer y") },
+  };
+  return {
+    displayName: String(c.displayName ?? "Test credential"),
+    validUntil: String(c.validUntil ?? ""),
+    issuerKeyHex: String(c.issuerPub.x),
+    familyName: itemText(c.otherItems?.family_name),
+    givenName: itemText(c.otherItems?.given_name),
+    birthDate: itemText(c.otherItems?.birth_date),
+    over18: credential.ageItem[ITEM_LEN - 1] === 0xf5,
+    credential,
+  };
+}
+
+export async function sha256(bytes: Uint8Array): Promise<Uint8Array> {
+  return new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+}
+
+/** Reads the decoded public ledger through the connected wallet's indexer. */
+export async function readLedger(providers: HelikiaProviders, address: ContractAddress): Promise<Ledger> {
+  const read = await providers.publicDataProvider.queryContractState(address);
+  if (read === null) throw new Error("No Helikia contract at that address on this network.");
+  return ledger(contractStateData(read));
+}
+
+/**
+ * The provePass guards, checked against public state before proving. Returns
+ * the reason the circuit would refuse, in plain words, or null.
+ */
+export async function precheckPass(
+  l: Ledger,
+  imported: ImportedCredential,
+  site: Uint8Array,
+  session: Uint8Array,
+  epoch: bigint,
+): Promise<string | null> {
+  if (imported.validUntil && new Date(imported.validUntil).getTime() < Date.now())
+    return "This credential has expired.";
+  if (!l.sites.member(site)) return "This shop isn't registered with Helikia.";
+  if (l.sessions.member(session)) return "This checkout session was already used. Go back to the shop and start again.";
+  const { x, y } = imported.credential.issuerPub;
+  if (l.issuers.findPathForLeaf(pureCircuits.issuerLeaf({ x, y, identity: false })) === undefined)
+    return "Your credential's issuer isn't on Helikia's trust list.";
+  const h = await sha256(imported.credential.sigStructure);
+  if (l.nullifiers.member(pureCircuits.nullifierOf(h, site, epoch)))
+    return "You already verified with this credential at this shop in the last hour. Try again next hour, or use another credential.";
+  return null;
+}
+
+/** Puts the credential in this tab's private state, then proves and submits provePass. */
+export async function provePassWith(
+  providers: HelikiaProviders,
+  contract: HelikiaContract,
+  address: ContractAddress,
+  credential: HelikiaCredential,
+  site: Uint8Array,
+  session: Uint8Array,
+  epoch: bigint,
+) {
+  await providers.privateStateProvider.forContract(address).set(PRIVATE_STATE_ID, { credential });
+  return contract.callTx.provePass(site, session, epoch);
 }

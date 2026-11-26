@@ -24,29 +24,43 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --color-pass: var(--pass);
+  --color-pass-soft: var(--pass-soft);
+  --color-wine: var(--wine);
+  --color-wine-soft: var(--wine-soft);
+  --color-redact: var(--redact);
+  --font-sans: "Public Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --radius: 0.625rem;
+  /* Helikia palette: plain, light, official-document feel. */
+  --background: #fcfcfa;
+  --foreground: #1d2422;
+  --card: #ffffff;
+  --card-foreground: #1d2422;
+  --popover: #ffffff;
+  --popover-foreground: #1d2422;
+  --primary: #1d2422;
+  --primary-foreground: #fcfcfa;
+  --secondary: #eef1ef;
+  --secondary-foreground: #1d2422;
+  --muted: #eef1ef;
+  --muted-foreground: #5f6b67;
+  --accent: #eef1ef;
+  --accent-foreground: #1d2422;
+  --destructive: #a3242b;
+  --destructive-foreground: #a3242b;
+  --border: #dce1de;
+  --input: #dce1de;
+  --ring: #1e7a4c;
+  --radius: 0.375rem;
+  /* Use-case colors */
+  --pass: #1e7a4c;
+  --pass-soft: #e5f2ea;
+  --wine: #6e1f35;
+  --wine-soft: #f4e9ec;
+  --redact: #2b3330;
 }
 
 .dark {
@@ -79,3 +93,22 @@
     @apply bg-background text-foreground;
   }
 }
+
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: "tnum" 0;
+  -webkit-font-smoothing: antialiased;
+}
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+/* The one orchestrated moment: the shop's checkout unlocking. */
+@keyframes unlock {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+.unlock-reveal { animation: unlock 600ms cubic-bezier(.2,.7,.2,1) both; }

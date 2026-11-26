@@ -128,7 +128,7 @@ export function DeploymentCard<T, I = void>({
  * (a contract may charge it, e.g. private-party's checkIn). The script is a
  * root script (packages/fast-sync/scripts/fund-wallet.ts) and works for any UI.
  */
-function NoDustWarning({ cap, networkId }: { cap: bigint; networkId: string | null }) {
+export function NoDustWarning({ cap, networkId }: { cap: bigint; networkId: string | null }) {
   const { connectedApi } = useWallet();
   const [dustAddress, setDustAddress] = useState<string | null>(null);
   const [nightAddress, setNightAddress] = useState<string | null>(null);
