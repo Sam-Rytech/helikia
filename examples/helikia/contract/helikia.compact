@@ -1,9 +1,151 @@
 pragma language_version 0.28;
+import CompactStandardLibrary;
 
-// TODO: write your contract. A minimal example:
+// Helikia: prove "over 18" from an ISO 18013-5-shaped mobile ID credential
+// without revealing anything else.
 //
-//   export ledger value: Uint<64>;
+// The holder's credential (an mdoc) is a list of salted attribute items whose
+// SHA-256 digests sit in a Mobile Security Object (MSO), which the issuer
+// signs with ECDSA P-256 (COSE_Sign1 / ES256). `provePass` re-checks all of
+// that inside the proof:
+//   1. the issuer's P-256 signature over the exact Sig_structure bytes,
+//   2. that the issuer key is on the admin's trust list (a Merkle tree, so
+//      the proof doesn't say *which* issuer),
+//   3. that the age_over_18 item's digest is the one the issuer signed,
+//   4. that the item says age_over_18 = true,
+//   5. one pass per credential, per site, per hour (a nullifier).
+// Only the site id, the merchant's session id, the hour (epoch) and the
+// nullifier become public.
 //
-//   export circuit set(x: Uint<64>): [] {
-//     value = disclose(x);
-//   }
+// Fixed-length template: Compact's SHA-256 (`persistentHash<Bytes<N>>`) hashes
+// a compile-time N, and `slice` needs constant offsets. The test issuer
+// (issuer/template.ts) emits every credential with the same layout; these
+// literals must equal what `npm run issue` prints, and issuer/layout.test.ts
+// fails if they ever disagree:
+//   SIG_LEN    = 508  (Sig_structure bytes)
+//   DIGEST_OFF = 98   (offset of the age_over_18 digest inside Sig_structure)
+//   ITEM_LEN   = 100  (IssuerSignedItemBytes of age_over_18)
+//   TAIL_OFF   = 74, TAIL_LEN = 26  (6b "age_over_18" 6c "elementValue" f5)
+
+// ---- Public state ----
+
+// Hash of the admin secret. Authorization never uses a coin public key
+// (prover-supplied); the admin proves knowledge of the secret instead.
+export sealed ledger adminPk: Bytes<32>;
+// SHA-256 of 6b"age_over_18"6c"elementValue"f5, set once at deploy. Public
+// and recomputable by anyone (contract/deploy-args.ts).
+export sealed ledger itemTailHash: Bytes<32>;
+// Trusted Document Signer keys, as leaves issuerLeaf(pk). Up to 256.
+export ledger issuers: MerkleTree<8, Bytes<32>>;
+export ledger issuerCount: Counter;
+// Registered merchant sites (siteId = sha256("helikia:site:" + name)).
+export ledger sites: Map<Bytes<32>, Boolean>;
+// One entry per credential, per site, per hour.
+export ledger nullifiers: Set<Bytes<32>>;
+// Merchant session id -> site id. The shop polls this to unlock checkout.
+export ledger sessions: Map<Bytes<32>, Bytes<32>>;
+export ledger passes: Counter;
+
+// ---- Private inputs (never leave the holder's machine) ----
+
+witness adminSecret(): Bytes<32>;
+// COSE Sig_structure = ["Signature1", h'a10126', h'', MobileSecurityObjectBytes].
+witness sigStructure(): Bytes<508>;
+witness issuerSig(): Secp256r1EcdsaSignature;
+witness issuerKey(): Secp256r1Point;
+witness issuerPath(leaf: Bytes<32>): MerkleTreePath<8, Bytes<32>>;
+// IssuerSignedItemBytes of the age_over_18 item: d8 18 58 60 || item96.
+witness ageItem(): Bytes<100>;
+
+struct NullifierInput {
+  tag: Bytes<32>,
+  credential: Bytes<32>,
+  site: Bytes<32>,
+  epoch: Uint<32>,
+}
+
+constructor(tailHash: Bytes<32>) {
+  adminPk = disclose(adminKey(adminSecret()));
+  itemTailHash = disclose(tailHash);
+}
+
+export pure circuit adminKey(sk: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "helikia:admin"), sk]);
+}
+
+// A P-256 point can't be serialized directly, so the leaf hashes its two
+// coordinates (each cast to Bytes<32>) under a domain tag.
+export pure circuit issuerLeaf(pk: Secp256r1Point): Bytes<32> {
+  return persistentHash<Vector<3, Bytes<32>>>([
+    pad(32, "helikia:issuer"),
+    secp256r1PointX(pk) as Bytes<32>,
+    secp256r1PointY(pk) as Bytes<32>
+  ]);
+}
+
+// `h` is SHA-256 of the credential's Sig_structure: unique per credential and
+// known only to its holder, so nullifiers for different sites or hours can't
+// be linked to each other or to the credential.
+export pure circuit nullifierOf(h: Bytes<32>, site: Bytes<32>, epoch: Uint<32>): Bytes<32> {
+  return persistentHash<NullifierInput>(
+    NullifierInput { tag: pad(32, "helikia:nul"), credential: h, site: site, epoch: epoch });
+}
+
+circuit requireAdmin(): [] {
+  assert(disclose(adminKey(adminSecret())) == adminPk, "Only the admin can do this");
+}
+
+export circuit addIssuer(pk: Secp256r1Point): [] {
+  requireAdmin();
+  const leaf = disclose(issuerLeaf(pk));
+  issuers.insert(leaf);
+  issuerCount.increment(1);
+}
+
+export circuit registerSite(siteId: Bytes<32>): [] {
+  requireAdmin();
+  sites.insert(disclose(siteId), true);
+}
+
+export circuit provePass(siteId: Bytes<32>, sessionId: Bytes<32>, epoch: Uint<32>): [] {
+  const site = disclose(siteId);
+  const session = disclose(sessionId);
+  const e = disclose(epoch);
+  assert(sites.member(site), "Unknown site");
+  assert(!sessions.member(session), "Session already used");
+
+  // The epoch must be the current hour by block time, otherwise a prover
+  // could pick a fresh epoch each time and the nullifier would limit nothing.
+  const start = (e * 3600) as Uint<64>;
+  assert(blockTimeGte(start), "Epoch has not started");
+  assert(blockTimeLt((start + 3600) as Uint<64>), "Epoch is over");
+
+  // 1. The issuer's signature over the exact Sig_structure bytes.
+  //    persistentHash<Bytes<N>> is plain SHA-256, i.e. ES256's digest.
+  const msg = sigStructure();
+  const h = persistentHash<Bytes<508>>(msg);
+  const pk = issuerKey();
+  assert(disclose(secp256r1EcdsaVerify(h, issuerSig(), pk)), "Bad issuer signature");
+
+  // 2. The issuer is on the trust list, without revealing which one.
+  const leaf = issuerLeaf(pk);
+  const path = issuerPath(leaf);
+  assert(disclose(path.leaf == leaf), "Path is not for this issuer");
+  assert(issuers.checkRoot(disclose(merkleTreePathRoot<8, Bytes<32>>(path))), "Untrusted issuer");
+
+  // 3. The issuer signed this exact age_over_18 item: its digest is the one
+  //    at DIGEST_OFF in the signed MSO (valueDigests[ns][0]).
+  const item = ageItem();
+  assert(disclose(slice<32>(msg, 98) == persistentHash<Bytes<100>>(item)), "Item not signed by issuer");
+
+  // 4. ...and the item says age_over_18 = true (its last 26 bytes hash to
+  //    the deploy-time constant; a `false` item ends in f4 instead of f5).
+  assert(disclose(persistentHash<Bytes<26>>(slice<26>(item, 74)) == itemTailHash), "Not an over-18 item");
+
+  // 5. One pass per credential, per site, per hour.
+  const nul = disclose(nullifierOf(h, site, e));
+  assert(!nullifiers.member(nul), "Credential already used on this site this hour");
+  nullifiers.insert(nul);
+  sessions.insert(session, site);
+  passes.increment(1);
+}
