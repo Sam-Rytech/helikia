@@ -90,6 +90,11 @@ export class Sim<C extends SimContract<PS>, PS, L> {
   privateState: PS;
   /** The context the last call returned: zswap inputs/outputs, gas, etc. */
   lastContext: CircuitContext<PS> | undefined;
+  /**
+   * Block time (seconds since epoch) for the next call's blockTime* checks.
+   * Undefined means now. (Helikia addition: compact-runtime's `time` option.)
+   */
+  time: number | undefined;
 
   private state: ChargedState;
 
@@ -136,6 +141,7 @@ export class Sim<C extends SimContract<PS>, PS, L> {
       coinPublicKeyOrZswapState: this.coinPublicKey,
       contractState: this.state,
       privateState: this.privateState,
+      ...(this.time === undefined ? {} : { time: this.time }),
     });
     const out = await (
       fn as (ctx: CircuitContext<PS>, ...a: unknown[]) => Promise<CircuitResults<PS, CircuitResult<C, K>>>

@@ -13,61 +13,77 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// TypeScript implementations of the contract's witnesses — the off-chain logic
-// Compact cannot express. Each witness receives a WitnessContext and returns a
-// tuple [nextPrivateState, returnValue].
+// TypeScript implementations of the contract's witnesses: the private inputs
+// that never leave the holder's (or admin's) machine. Each witness receives a
+// WitnessContext and returns a tuple [nextPrivateState, value].
+//
+// Runs in the browser too (the wallet page), so no node:* imports here.
 import { type Ledger, type Witnesses } from './managed/helikia/contract/index.js';
 import { type WitnessContext } from '@midnight-ntwrk/midnight-js-protocol/v9/compact-runtime';
 
-// The private state carried between witness calls. If your contract keeps no
-// private state, leave this as the empty record.
-export type HelikiaPrivateState = Record<string, never>;
+/**
+ * The parts of a test mdoc the proof needs (issuer/credential.ts
+ * `parseCredential` produces exactly this shape from a creds/*.json file).
+ */
+export type HelikiaCredential = {
+  /** COSE Sig_structure bytes, SIG_LEN (508) long: what the issuer signed. */
+  readonly sigStructure: Uint8Array;
+  /** ES256 signature, r and s as big-endian integers. */
+  readonly signature: { readonly r: bigint; readonly s: bigint };
+  /** The issuer's (Document Signer's) P-256 public key. */
+  readonly issuerPub: { readonly x: bigint; readonly y: bigint };
+  /** IssuerSignedItemBytes of age_over_18, ITEM_LEN (100) long. */
+  readonly ageItem: Uint8Array;
+};
 
-export const createHelikiaPrivateState = (): HelikiaPrivateState => ({});
+/**
+ * One private state per role. The admin holds the secret whose hash is
+ * `adminPk`; a holder holds their credential. Either may be absent, and a
+ * witness that needs a missing one throws before anything is proved.
+ */
+export type HelikiaPrivateState = {
+  readonly adminSecret?: Uint8Array;
+  readonly credential?: HelikiaCredential;
+};
 
-// TODO: implement each witness declared in helikia.compact. After the first
-// `npm run compile:fast`, `npm run new:example -- helikia --derive` (repo root) writes
-// a typed stub per witness into the region below; replace each stub's body.
-// The property names, argument types, and return-tuple shape MUST match the
-// generated `Witnesses` type in contract/managed/helikia/contract/index.d.ts.
-// Compact type mappings: Field/Uint -> bigint, Bytes -> Uint8Array, a Compact
-// tuple -> a TS array. Example:
-//
-//   myWitness: (
-//     { privateState }: WitnessContext<Ledger, HelikiaPrivateState>,
-//     arg: bigint,
-//   ): [HelikiaPrivateState, bigint] => {
-//     return [privateState, arg];
-//   },
-// @generated-stub begin witnesses sha=273466dbfff0
+export const createHelikiaPrivateState = (
+  opts: { adminSecret?: Uint8Array; credential?: HelikiaCredential } = {},
+): HelikiaPrivateState => {
+  if (opts.adminSecret !== undefined && opts.adminSecret.length !== 32) throw new Error('adminSecret must be 32 bytes');
+  return {
+    ...(opts.adminSecret === undefined ? {} : { adminSecret: opts.adminSecret }),
+    ...(opts.credential === undefined ? {} : { credential: opts.credential }),
+  };
+};
+
+const need = <T>(v: T | undefined, what: string): T => {
+  if (v === undefined) throw new Error(`No ${what} in private state`);
+  return v;
+};
+
+// @generated-stub begin witnesses sha=edited
 export const witnesses: Witnesses<HelikiaPrivateState> = {
-  adminSecret: ({ privateState }) => {
-    // TODO: return [nextPrivateState, value], value a Bytes<32>
-    throw new Error('witness adminSecret is not implemented');
-  },
-  sigStructure: ({ privateState }) => {
-    // TODO: return [nextPrivateState, value], value a Bytes<508>
-    throw new Error('witness sigStructure is not implemented');
-  },
+  adminSecret: ({ privateState }) => [privateState, need(privateState.adminSecret, 'admin secret')],
+  sigStructure: ({ privateState }) => [privateState, need(privateState.credential, 'credential').sigStructure],
   issuerSig: ({ privateState }) => {
-    // TODO: return [nextPrivateState, value], value a Secp256r1EcdsaSignature
-    throw new Error('witness issuerSig is not implemented');
+    const { r, s } = need(privateState.credential, 'credential').signature;
+    return [privateState, { r, s }];
   },
+  // The runtime Secp256r1Point is { x, y, identity }; an issuer key is never
+  // the point at infinity.
   issuerKey: ({ privateState }) => {
-    // TODO: return [nextPrivateState, value], value a Secp256r1Point
-    throw new Error('witness issuerKey is not implemented');
+    const { x, y } = need(privateState.credential, 'credential').issuerPub;
+    return [privateState, { x, y, identity: false }];
   },
-  issuerPath: ({ privateState }, leaf) => {
-    // TODO: return [nextPrivateState, value], value a MerkleTreePath (args: leaf: Bytes<32>)
-    throw new Error('witness issuerPath is not implemented');
+  // Looked up in the issuers tree of the ledger state the circuit runs
+  // against, so the path always matches the root `provePass` checks.
+  issuerPath: ({ privateState, ledger }, leaf) => {
+    const path = ledger.issuers.findPathForLeaf(leaf);
+    if (path === undefined) throw new Error('Issuer is not on the trust list');
+    return [privateState, path];
   },
-  ageItem: ({ privateState }) => {
-    // TODO: return [nextPrivateState, value], value a Bytes<100>
-    throw new Error('witness ageItem is not implemented');
-  },
+  ageItem: ({ privateState }) => [privateState, need(privateState.credential, 'credential').ageItem],
 };
 // @generated-stub end witnesses
 
-// `Ledger`, `Witnesses` and `WitnessContext` are imported for the types you
-// will use when implementing witnesses above; remove any your witnesses don't need.
 export type { Ledger, Witnesses, WitnessContext };
