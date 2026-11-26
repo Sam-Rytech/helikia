@@ -29,6 +29,7 @@ by step, so the table doesn't show it. Record the next Ledger 9 run in each
 |---|---|---|---|---|---|
 | battleship | ✅ 1 | — | — | — | ◐ 2 |
 | calculator | ✅ 3 | — | — | — | ◐ 4 |
+| helikia | — | — | — | — | — |
 | hello-world | ✅ 5 | ◐ 6 | — | — | ✅ 7 |
 | private-party | ✅ 8 | — | — | — | ◐ 9 |
 | shielded-chips | ◐ 10 | — | — | — | — |
