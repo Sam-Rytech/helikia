@@ -40,7 +40,8 @@ export const deployables: Record<string, Deployable<any>> = {
     initialPrivateState: createHelikiaPrivateState(),
     // @generated-stub end private-state
     args: (ctx: DeployContext) => [
-      // @generated-stub begin constructor-args sha=e3b0c44298fc
+      // @generated-stub begin constructor-args sha=406ff73f3503
+      new Uint8Array(32), // TODO tailHash: Bytes<32>
       // @generated-stub end constructor-args
     ],
   }),

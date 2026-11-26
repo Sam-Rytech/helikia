@@ -70,8 +70,16 @@ describe(`Helikia Contract (${network})`, () => {
   );
 
   // Reads the contract's public ledger state.
-  // @generated-stub begin ledger-fields sha=a637d198408b
-  // Public ledger fields: none.
+  // @generated-stub begin ledger-fields sha=86a94e4de591
+  // Public ledger fields:
+  //   adminPk: Bytes<32>
+  //   itemTailHash: Bytes<32>
+  //   issuers: MerkleTree
+  //   issuerCount: Counter
+  //   sites: Map<Bytes<32>, Boolean>
+  //   nullifiers: Set
+  //   sessions: Map<Bytes<32>, Bytes<32>>
+  //   passes: Counter
   // @generated-stub end ledger-fields
   async function queryLedger() {
     const state = await providers.publicDataProvider.queryContractState(contractAddress);
@@ -129,7 +137,10 @@ describe(`Helikia Contract (${network})`, () => {
       // @generated-stub begin private-state sha=16a5c2228469
       initialPrivateState: createHelikiaPrivateState(),
       // @generated-stub end private-state
-      // @generated-stub begin constructor-args sha=e3b0c44298fc
+      // @generated-stub begin constructor-args sha=01927051bb0c
+      args: [
+        new Uint8Array(32), // TODO tailHash: Bytes<32>
+      ],
       // @generated-stub end constructor-args
     });
 
@@ -140,7 +151,11 @@ describe(`Helikia Contract (${network})`, () => {
   });
 
   // One it.todo per impure circuit, written by `npm run new:example -- helikia --derive`.
-  // @generated-stub begin circuits sha=e3b0c44298fc
+  // @generated-stub begin circuits sha=1fae8caae649
+  it.todo('addIssuer(pk: Secp256r1Point)');
+  it.todo('registerSite(siteId: Bytes<32>)');
+  it.todo('provePass(siteId: Bytes<32>, sessionId: Bytes<32>, epoch: Uint<0..4294967295>)');
+  // Pure circuits (adminKey, issuerLeaf, nullifierOf) never reach the chain: test them in the sim test, not here.
   // @generated-stub end circuits
 
   // TODO: add circuit-interaction tests. `submitCallTx` and `queryLedger` are

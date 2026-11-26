@@ -40,7 +40,10 @@ const deploy = () =>
     // @generated-stub begin private-state sha=3af5d33e5e66
     privateState: createHelikiaPrivateState(),
     // @generated-stub end private-state
-    // @generated-stub begin constructor-args sha=e3b0c44298fc
+    // @generated-stub begin constructor-args sha=4742fe576756
+    args: [
+      new Uint8Array(32), // TODO tailHash: Bytes<32>
+    ],
     // @generated-stub end constructor-args
   });
 
@@ -58,14 +61,21 @@ describe('Helikia (in memory)', () => {
     expect((await deploy()).ledger()).toBeDefined();
   });
 
-  // @generated-stub begin circuits sha=e3b0c44298fc
+  // @generated-stub begin circuits sha=69e281396140
+  it.todo('addIssuer(pk: Secp256r1Point)');
+  it.todo('registerSite(siteId: Bytes<32>)');
+  it.todo('provePass(siteId: Bytes<32>, sessionId: Bytes<32>, epoch: Uint<0..4294967295>)');
+  // Pure circuits make no transaction: call pureCircuits.<name>(...) directly, not sim.call.
+  it.todo('adminKey(sk: Bytes<32>) (pure)');
+  it.todo('issuerLeaf(pk: Secp256r1Point) (pure)');
+  it.todo('nullifierOf(h: Bytes<32>, site: Bytes<32>, epoch: Uint<0..4294967295>) (pure)');
   // @generated-stub end circuits
 
-  // @generated-stub begin privacy sha=57d1e715b037
+  // @generated-stub begin privacy sha=349015c35cef
   // SPEC.md → Privacy invariants: one entry per "never on chain" line.
   it('keeps secrets out of public state', async () => {
     const l = (await deploy()).ledger();
-    expect(Object.keys(l).sort()).toEqual([]);
+    expect(Object.keys(l).sort()).toEqual(['adminPk', 'issuerCount', 'issuers', 'itemTailHash', 'nullifiers', 'passes', 'sessions', 'sites']);
     assertNotInPublicState(l, {
       // TODO: secretName: bytes,
     });

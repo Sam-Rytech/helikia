@@ -39,8 +39,32 @@ export const createHelikiaPrivateState = (): HelikiaPrivateState => ({});
 //   ): [HelikiaPrivateState, bigint] => {
 //     return [privateState, arg];
 //   },
-// @generated-stub begin witnesses sha=0776fbc83076
+// @generated-stub begin witnesses sha=273466dbfff0
 export const witnesses: Witnesses<HelikiaPrivateState> = {
+  adminSecret: ({ privateState }) => {
+    // TODO: return [nextPrivateState, value], value a Bytes<32>
+    throw new Error('witness adminSecret is not implemented');
+  },
+  sigStructure: ({ privateState }) => {
+    // TODO: return [nextPrivateState, value], value a Bytes<508>
+    throw new Error('witness sigStructure is not implemented');
+  },
+  issuerSig: ({ privateState }) => {
+    // TODO: return [nextPrivateState, value], value a Secp256r1EcdsaSignature
+    throw new Error('witness issuerSig is not implemented');
+  },
+  issuerKey: ({ privateState }) => {
+    // TODO: return [nextPrivateState, value], value a Secp256r1Point
+    throw new Error('witness issuerKey is not implemented');
+  },
+  issuerPath: ({ privateState }, leaf) => {
+    // TODO: return [nextPrivateState, value], value a MerkleTreePath (args: leaf: Bytes<32>)
+    throw new Error('witness issuerPath is not implemented');
+  },
+  ageItem: ({ privateState }) => {
+    // TODO: return [nextPrivateState, value], value a Bytes<100>
+    throw new Error('witness ageItem is not implemented');
+  },
 };
 // @generated-stub end witnesses
 
