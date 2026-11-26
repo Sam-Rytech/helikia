@@ -11,7 +11,7 @@ Nov 26, 2026 · Omolayo Temitayo Samuel
 | Idea and name | Done: Helikia, private over-18 proof from a mobile ID |
 | Architecture | Done: see `ARCHITECTURE.md` |
 | AKINDO registration (Discord + Telegram IDs) | To do Thursday |
-| Current gate | G4 Preprod (G1, G2, G3 passed 26 Nov; deploy/admin/pass scripts still to write) |
+| Current gate | G4 Preprod (G1, G2, G3 passed 26 Nov; deploy/admin/pass scripts done and tested locally) |
 
 Rule for this file: tick a gate only with evidence (a command's output, a transaction hash, a screenshot) pasted under it.
 
@@ -71,6 +71,18 @@ G1 is the project's biggest risk. If G1 and its fallback both fail on Thursday, 
   ```
   Local contract: `de9831d182d42e05f49123f8bf98e92e7c01a226a0c16b09a4a7f94718c1395a`. The pass used the committed `creds/alice.json` and `issuer/ds.pub.json`, and `sessions[session] == shop` was read back from the indexer. A replay with the same credential, site and hour was refused (`Credential already used on this site this hour`).
   `npm run test:sim`: **17 passed, 0 failed.** The traps, each asserting its exact message: untrusted issuer (the witness refuses it, and with a lying path the circuit returns `Untrusted issuer`), path for another issuer, tampered item, `age_over_18 = false`, altered Sig_structure, swapped signature, replay, different site allowed, next hour allowed, reused session, unknown site, non-admin `addIssuer`/`registerSite`, epoch not started or over (sim block time), and privacy (Sig_structure, credential hash, signature, item and its salt, issuer X/Y, family_name and birth_date items, admin secret: none in public state).
+  Scripts on a fresh local network (`/tmp/scripts-e2e.sh` in the Codespace), 26 Nov:
+  ```
+  ✔ helikia deployed to 'local' at 2105763659c2800beb29b2af3d3e0f5189aa861889b59d3284951a4cbaa94e2f (block 5)
+  ✔ addIssuer in block 10 — proof 7.9s, total 24.4s        (again: "That issuer is already trusted.")
+  ✔ registerSite in block 15 — proof 2.8s, total 19.8s      siteId ff0f0747…1ee6 (helikia-demo-wine-shop)
+  ✔ provePass (alice) in block 29 — proof 62.2s, total 78.1s
+  ✖ alice again: Credential already used on this site this hour
+  ✔ provePass (bob) in block 43 — proof 54.1s, total 74.1s
+  ✖ rogue issuer: Untrusted issuer (pre-checked, no proof paid for)
+  ✖ under-18: Credential rejected off chain: Not an over-18 item
+  status: issuers 1, sites 1, passes 2, sessions 2
+  ```
 - G4:
 
 ## Day-by-day plan
@@ -89,10 +101,17 @@ G1 is the project's biggest risk. If G1 and its fallback both fail on Thursday, 
 
 - [x] Add the issuer Merkle tree, site map, nullifier set, counter, admin commitment (`sessions` map instead of the `Misc` event, BUILD.md §0 #4)
 - [x] Simulator tests: happy path plus each trap (untrusted issuer, tampered item, false value, altered MSO, replay, non-admin)
-- [x] Witnesses from the stored mdoc (`contract/witnesses.ts` + `issuer/credential.ts parseCredential`); `provePass` through Midnight.js 5.0.1 in the devnet test. Still to do: `scripts/admin.ts`, `scripts/pass.ts`, admin secret via `src/keys.ts` for deploy
+- [x] Witnesses from the stored mdoc (`contract/witnesses.ts` + `issuer/credential.ts parseCredential`); `provePass` through Midnight.js 5.0.1 in the devnet test. Scripts done: `npm run admin -- keygen|add-issuer|register-site|status`, `npm run pass -- --cred …`, admin secret in `.helikia/admin.json` via `src/keys.ts`
 - [x] Deploy locally and run the whole flow (**G3**)
 
 ### Saturday 28 Nov — Preprod and the pages
+
+Preprod checklist (all go in the gitignored repo-root `.env.preprod`, in the Codespace):
+1. `BLOCKFROST_PROJECT_ID=` from a Blockfrost *Midnight Preprod* project.
+2. `MIDNIGHT_PREPROD_ALICE_SEED=` from `npm run wallets:new` (repo root), then fund that address from the Preprod faucet.
+3. `MIDNIGHT_PRIVATE_STATE_PASSWORD=` at least 16 chars, 3 of upper/lower/digit/symbol; keep it, it guards the deploy's signing key.
+4. In `examples/helikia`: `npm run proof:up`, `npm run wait:dust`, `npm run deploy:preprod`, then `MIDNIGHT_NETWORK=preprod npm run admin -- add-issuer`, `... register-site`, `... npm run pass -- --cred creds/alice.json` (the G4 tx hash). Commit `deployments/preprod.json`.
+5. Back up `examples/helikia/.helikia/admin.json` (the admin secret; a copy is on the laptop, gitignored).
 
 - [ ] Fund a wallet from the Preprod faucet; register DUST
 - [ ] Deploy to Preprod; record the contract address
