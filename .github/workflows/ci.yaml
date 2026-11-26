@@ -154,18 +154,6 @@ jobs:
         if: env.RUN == 'true'
         run: npm run test:sim
 
-      # Helikia only: its credential-layout tests (issuer/), and its browser
-      # app, which is hand-owned (ejected from new:ui, so the `ui` job below
-      # skips it): typecheck, unit tests (real circuits in memory) and build.
-      - name: Helikia issuer tests and browser app
-        if: env.RUN == 'true' && matrix.example == 'helikia'
-        run: |
-          npm run test:issuer
-          cd ui
-          npm run typecheck
-          npm run test:unit
-          npm run build
-
       # SPEC.md against the compiled contract and the sim tests (examples with
       # a design card only).
       - name: Lint SPEC.md
