@@ -175,5 +175,6 @@ The technical gate is automatic: missing any of these can disqualify the entry b
 | 26 Nov | Added a `time` option to `src/test/sim.ts` (passes compact-runtime's `time`) | Lets the epoch guards (test 12) run in memory instead of only on devnet |
 | 26 Nov | Ejected `examples/helikia/ui` from the new:ui generator (removed `new-ui.json`, `.template-files`, `verification.json`, its VERIFIED.md row) | The template gates every page behind a wallet connection, but `/shop` and `/verify` must work without one. One app, three routes, built on the template's wallet and provider code. CI's generic UI job no longer covers it: add a helikia UI step on Sunday |
 | 26 Nov | Holder private state in memory, not persistent IndexedDB | No passphrase step in the demo. The credential lives only in that tab and is gone when it closes |
+| 26 Nov | First Preprod deploy attempt failed: wallet sync timed out at 150 min (`MIDNIGHT_SYNC_TIMEOUT_MS`) with shielded and unshielded synced but DUST not, so no wallet state was saved | A fresh wallet replays about 2.1M shielded entries through Blockfrost (~150/s). Next: rerun with a longer timeout (e.g. 6 h), keep the Codespace awake (it stops after 30 idle min), and check DUST progress at debug level |
 
 Add a row here every time a gate fails or scope changes.
