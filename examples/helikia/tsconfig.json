@@ -4,5 +4,10 @@
     "outDir": "dist",
     "rootDir": "."
   },
-  "include": ["src/**/*.ts", "contract/**/*.ts", "scripts/**/*.ts"]
+  "include": [
+    "src/**/*.ts",
+    "contract/**/*.ts",
+    "scripts/**/*.ts",
+    "issuer/**/*.ts"
+  ]
 }

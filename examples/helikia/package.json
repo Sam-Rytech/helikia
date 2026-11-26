@@ -23,7 +23,10 @@
     "deploy": "vite-node scripts/deploy.ts",
     "deploy:preview": "MIDNIGHT_NETWORK=preview npm run deploy --",
     "deploy:preprod": "MIDNIGHT_NETWORK=preprod npm run deploy --",
-    "validate": "node ../../scripts/validate-example.mjs"
+    "validate": "node ../../scripts/validate-example.mjs",
+    "issue": "vite-node issuer/issue.ts --",
+    "verify:cred": "vite-node issuer/verify.ts --",
+    "test:issuer": "vitest run issuer/"
   },
   "dependencies": {
     "@midnight-ntwrk/midnight-js-contracts": "5.0.1",

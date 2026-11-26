@@ -20,7 +20,7 @@ export default defineConfig({
     // A remote wallet build plus the faucet funding gate needs far longer than
     // a local devnet's beforeAll. Above the test's 120-minute sync timeout.
     hookTimeout: isRemote ? 150 * 60_000 : 15 * 60_000,
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'issuer/**/*.test.ts'],
     reporters: ['default'],
     sequence: { concurrent: false },
     disableConsoleIntercept: true,
