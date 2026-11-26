@@ -52,6 +52,9 @@ issuer reaches the chain.
 | `addIssuer` | Admin | `pk: Secp256r1Point` | Inserts `issuerLeaf(pk)` into `issuers`; `issuerCount += 1` | "Only the admin can do this" |
 | `registerSite` | Admin | `siteId: Bytes<32>` | `sites[siteId] = true` | "Only the admin can do this" |
 | `provePass` | Holder | `siteId`, `sessionId: Bytes<32>`, `epoch: Uint<32>` | Inserts the nullifier, `sessions[sessionId] = siteId`, `passes += 1` | "Unknown site"; "Session already used"; "Epoch has not started"; "Epoch is over"; "Bad issuer signature"; "Path is not for this issuer"; "Untrusted issuer"; "Item not signed by issuer"; "Not an over-18 item"; "Credential already used on this site this hour" |
+| `adminKey` (pure) | Anyone, off chain | `sk: Bytes<32>` | `persistentHash(["helikia:admin", sk])` | None |
+| `issuerLeaf` (pure) | Anyone, off chain | `pk: Secp256r1Point` | `persistentHash(["helikia:issuer", X(pk), Y(pk)])`: the trust-list leaf | None |
+| `nullifierOf` (pure) | Anyone, off chain | `h`, `site: Bytes<32>`, `epoch: Uint<32>` | `persistentHash(NullifierInput{"helikia:nul", h, site, epoch})` | None |
 
 ## Witnesses
 
