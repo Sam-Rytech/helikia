@@ -31,15 +31,19 @@ import {
 } from './index.js';
 import { createHelikiaPrivateState } from './witnesses.js';
 import { ITEM_TAIL_HASH } from '../issuer/template.js';
-// TODO(G3): the admin secret comes from src/keys.ts (as in examples/voting), not an empty state.
+import { readOrCreateAdminKeys } from '../src/keys.js';
 
 export const deployables: Record<string, Deployable<any>> = {
   'helikia': deployable<Contract>({
     compiledContract: CompiledHelikiaContract,
     zkConfigPath,
     privateStateId: 'HelikiaState',
-    // @generated-stub begin private-state sha=3612b20e1e6d
-    initialPrivateState: createHelikiaPrivateState(),
+    // @generated-stub begin private-state sha=edited
+    // The deployer is the admin: adminPk = adminKey(secret from .helikia/admin.json).
+    // Read lazily, so importing this file never needs the key file.
+    get initialPrivateState() {
+      return createHelikiaPrivateState({ adminSecret: readOrCreateAdminKeys().secretKey });
+    },
     // @generated-stub end private-state
     args: (ctx: DeployContext) => [
       // @generated-stub begin constructor-args sha=edited

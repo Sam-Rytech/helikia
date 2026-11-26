@@ -1,0 +1,2 @@
+# Helikia admin secret made by `npm run admin -- keygen` (or the first deploy). Secret: back it up, never commit.
+.helikia/

@@ -26,7 +26,9 @@
     "validate": "node ../../scripts/validate-example.mjs",
     "issue": "vite-node issuer/issue.ts --",
     "verify:cred": "vite-node issuer/verify.ts --",
-    "test:issuer": "vitest run issuer/"
+    "test:issuer": "vitest run issuer/",
+    "admin": "vite-node scripts/admin.ts --",
+    "pass": "vite-node scripts/pass.ts --"
   },
   "dependencies": {
     "@midnight-ntwrk/midnight-js-contracts": "5.0.1",
