@@ -1,5 +1,139 @@
 # Helikia
 
-Prove "over 18" from an ISO 18013-5-shaped mobile ID credential, verified in-circuit on Midnight (Ledger 9). Work in progress — see `ARCHITECTURE.md`, `BUILD.md` and `PROGRESS.md`.
+**Prove you're 18 or over without showing your ID.**
 
-Built on [midnight-examples](https://github.com/midnightntwrk/midnight-examples); its original README is in `docs/midnight-examples-README.md`.
+Helikia (Ancient Greek ἡλικία, "age, time of life") lets a person prove "I am over 18" to a
+website from the signed mobile ID on their phone. The site learns one bit. The proof checks
+the issuer's real ECDSA P-256 signature inside a zero-knowledge circuit on Midnight
+(Ledger 9), so the issuer doesn't have to change anything.
+
+Built for the Midnight Buildathon (AKINDO), Wave 3.
+
+> **Test credentials only.** The credentials here are ISO 18013-5-shaped test mdocs signed by
+> our own test issuer key. No real person's data is used anywhere.
+
+## The problem
+
+Sites that must check age today ask for a photo of your ID, and those piles of IDs leak:
+Discord disclosed in October 2025 that about 70,000 users' ID photos may have been exposed
+through a vendor ([TechCrunch](https://techcrunch.com/2025/10/09/discord-suffers-data-breach-impacting-at-least-70000-users/)).
+Age-verification rules are arriving at the same time
+([European Commission, April 2026](https://commission.europa.eu/news-and-media/news/commission-urges-fast-rollout-age-verification-app-2026-04-29_en)).
+
+The credential that could replace the upload is already on phones: a mobile ID (ISO 18013-5
+"mdoc") is a set of salted attribute hashes signed by the issuer with ECDSA P-256. Ledger 9
+added `secp256r1EcdsaVerify` to Compact, so Midnight can now check that signature inside a
+proof.
+
+## Demo
+
+| | |
+|---|---|
+| Preprod contract | _pending: deploy in progress, see `PROGRESS.md` G4_ |
+| A real pass transaction | _pending_ |
+| Video | _pending_ |
+| Deck | _pending_ |
+
+The browser app has three pages (`examples/helikia/ui`):
+
+- **`/shop`** — Vinoteca, a demo wine shop. Checkout is locked until a pass for this
+  browser's session lands on chain. No wallet needed: the shop only reads public state.
+- **`/wallet`** — the holder. Import a test credential (it stays in that browser tab), see it
+  as an ID card with everything but "Over 18" redacted, and prove for the shop that asked.
+- **`/verify`** — anyone can check a session's pass straight from a Midnight indexer, with no
+  wallet and no Helikia server in between.
+
+## How it works
+
+```mermaid
+flowchart LR
+    I["Test issuer<br/>signs an ISO 18013-5-shaped mdoc<br/>with ECDSA P-256"] -- creds/*.json --> W["Holder (/wallet)<br/>credential stays in the tab"]
+    W -- "witnesses, local" --> P["Proof built on the holder's side"]
+    P -- "proof + tx" --> C["helikia.compact<br/>5 checks in one proof"]
+    C -- "sessions[session] = site" --> M["Shop (/shop)<br/>unlocks checkout"]
+    C -- "indexer read" --> V["Checker (/verify)<br/>no wallet"]
+```
+
+`provePass(siteId, sessionId, epoch)` checks, inside one proof
+([`contract/helikia.compact`](examples/helikia/contract/helikia.compact)):
+
+1. **The issuer's signature.** SHA-256 of the exact COSE `Sig_structure` bytes (508 bytes),
+   then `secp256r1EcdsaVerify` against the issuer's P-256 key.
+2. **The issuer is trusted.** Its key's leaf is in the admin's Merkle tree of Document Signer
+   keys, proven without revealing which issuer.
+3. **The issuer signed this item.** SHA-256 of the `age_over_18` IssuerSignedItem equals the
+   digest at a fixed offset inside the signed MSO.
+4. **The item says true.** SHA-256 of the item's last 26 bytes equals a public constant set at
+   deploy (`6b "age_over_18" 6c "elementValue" f5`).
+5. **Once per site per hour.** A nullifier from the credential hash, the site and the hour;
+   the hour is bound to block time.
+
+Then `sessions[sessionId] = siteId`, which is what the shop polls.
+
+## What is public, what stays private
+
+| Data | Where it lives | Who sees it |
+|---|---|---|
+| Name, birth date, document, signature | Holder's browser tab only | Nobody else |
+| Which issuer signed the credential | A witness and a Merkle path | Nobody; the chain sees "a trusted issuer" |
+| Site id, session id, the hour | Public transaction and ledger | Everyone, by design: the shop needs them |
+| Nullifier | Public set | Everyone; it links passes only within one site and one hour |
+| "Over 18 for this site" | Implied by a successful pass | Everyone |
+
+`SPEC.md` lists every privacy invariant, and the simulator test asserts that none of these
+secrets appear anywhere in public state: the Sig_structure, the credential hash, the
+signature, the age item and its salt, the issuer key, the name and birth-date items, and the
+admin secret.
+
+## Tests
+
+| Suite | Where | Result |
+|---|---|---|
+| Contract, in memory | `examples/helikia/src/test/helikia.sim.test.ts` | 17 passed: the happy path, every `assert` with its exact message (untrusted issuer, wrong Merkle path, tampered item, `age_over_18 = false`, altered signed bytes, swapped signature, replay, reused session, unknown site, non-admin, epoch not started / over), and the privacy invariants |
+| Credential layout | `examples/helikia/issuer/layout.test.ts` | 15 passed: byte-exact item, 20 random credentials share one layout, `cbor-x` decodes everything, a WebCrypto cross-check of each ES256 signature, the off-chain verifier's traps, and the contract's constants match the issuer's |
+| Local network, end to end | `examples/helikia/src/test/helikia.test.ts` | 3 passed: deploy, add issuer, register site, a real `provePass` proof (61.2 s), session read back from the indexer, replay refused |
+| Browser app | `examples/helikia/ui/src/__tests__` | 67 passed, including the real circuits in memory with the demo credential |
+
+## Run it
+
+Needs Linux or macOS (or a GitHub Codespace: this repo has a `.devcontainer`), Node 22, npm 11
+and Docker. From `examples/helikia`:
+
+```bash
+npm install                                  # from the repo root
+npm run compile                              # Compact 0.36.1, with proving keys
+npm run test:sim                             # in-memory contract tests, seconds
+npm run test:issuer                          # credential layout tests
+npm run env:up && npm run wait:dust          # local Midnight network (Docker)
+npm run deploy
+npm run admin -- add-issuer
+npm run admin -- register-site
+npm run pass -- --cred creds/alice.json      # a real pass from the command line
+cd ui && npm run dev                         # http://localhost:5173/shop
+```
+
+New test credentials: `npm run issue -- --name dave --out creds/dave.json`.
+
+## Honest limits
+
+- **No holder binding yet.** A copied credential file works. The fix is device binding: a
+  second P-256 signature from the MSO's device key over a contract challenge.
+- **Expiry is checked off chain only** (wallet page and CLI), not in the circuit.
+- **Trust is in raw Document Signer keys** on an admin-managed list, not an IACA certificate
+  chain (`x5chain` isn't carried or checked).
+- **One credential template.** The circuit fixes the byte layout (508-byte Sig_structure,
+  digest at offset 98). Real issuers' mdocs differ in length, so supporting them means one
+  circuit per template.
+- **One pass per credential, per site, per hour.**
+- **Session ids are bearer values:** whoever proves first for a session claims it. That's
+  fine because the shop hands its session id only to its own customer's browser.
+- **The admin key can't be rotated** (`adminPk` is sealed).
+
+## Repository
+
+- [`examples/helikia/`](examples/helikia) — the contract, witnesses, test issuer, scripts, tests and browser app
+- [`ARCHITECTURE.md`](ARCHITECTURE.md), [`BUILD.md`](BUILD.md) — design and build spec
+- [`PROGRESS.md`](PROGRESS.md) — gates, evidence and decisions
+
+Built on [midnightntwrk/midnight-examples](https://github.com/midnightntwrk/midnight-examples)
+(Apache-2.0); its original README is in `docs/midnight-examples-README.md`. Licensed Apache-2.0.
