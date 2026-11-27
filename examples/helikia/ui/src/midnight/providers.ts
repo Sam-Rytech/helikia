@@ -15,6 +15,7 @@ import type { ConnectedAPI } from "@midnight-ntwrk/dapp-connector-api";
 import { dappConnectorProofProvider } from "@midnight-ntwrk/midnight-js-dapp-connector-proof-provider";
 import { FetchZkConfigProvider } from "@midnight-ntwrk/midnight-js-fetch-zk-config-provider";
 import { httpClientProofProvider } from "@midnight-ntwrk/midnight-js-http-client-proof-provider";
+import { relayProofProvider } from "../../../src/proof-relay";
 import { indexerPublicDataProvider } from "@midnight-ntwrk/midnight-js-indexer-public-data-provider";
 import {
   CostModel,
@@ -63,17 +64,24 @@ export type ContractProviders<C extends string> = MidnightProviders<
  *    There's nothing else to run, and witness data never leaves the wallet.
  *  - "local": a proof server you run yourself (`npm run proof:up` in
  *    examples/helikia), same as the Node test harness.
+ *  - "relay": Helikia's proof relay (examples/helikia/scripts/proof-relay.ts)
+ *    next to a proof server. The browser sends only the per-proof inputs; the
+ *    relay attaches the 235 MB provePass key from its disk, so a far-away
+ *    proof server doesn't mean a 235 MB upload per proof.
  * Avoid public/hosted proof servers: whoever runs them sees your proof inputs.
  */
-export type ProvingMode = "wallet" | "local";
+export type ProvingMode = "wallet" | "local" | "relay";
 
 export interface ProvingOptions {
   mode: ProvingMode;
   /** Used only when mode === "local". */
   proofServerUrl: string;
+  /** Used only when mode === "relay". */
+  relayUrl?: string;
 }
 
 export const DEFAULT_PROOF_SERVER_URL = "http://127.0.0.1:6300";
+export const DEFAULT_RELAY_URL = "http://127.0.0.1:6301";
 
 /**
  * The state data the compiler-generated `ledger()` decodes, from a contract
@@ -230,6 +238,9 @@ async function createProofProvider<C extends string>(
 ): Promise<ProofProvider> {
   if (proving.mode === "local") {
     return httpClientProofProvider(proving.proofServerUrl, zkConfigProvider);
+  }
+  if (proving.mode === "relay") {
+    return relayProofProvider(proving.relayUrl || DEFAULT_RELAY_URL);
   }
   // The wallet gets the key material from zkConfigProvider and proves itself.
   // httpClientProofProvider uses CostModel.initialCostModel() internally, so we

@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useMidnightProviders } from "@/providers/midnight-providers";
+import { DEFAULT_RELAY_URL } from "@/midnight/providers";
 
 /**
  * Chooses where ZK proofs are generated (see ProvingMode in
@@ -13,7 +14,14 @@ import { useMidnightProviders } from "@/providers/midnight-providers";
 export function ProvingSettings() {
   const { proving, setProving } = useMidnightProviders();
   const [url, setUrl] = useState(proving.proofServerUrl);
-  const reachable = useProofServerReachable(proving.mode === "local" ? proving.proofServerUrl : null);
+  const [relay, setRelay] = useState(proving.relayUrl ?? DEFAULT_RELAY_URL);
+  const reachable = useProofServerReachable(
+    proving.mode === "local"
+      ? proving.proofServerUrl
+      : proving.mode === "relay"
+        ? `${(proving.relayUrl ?? DEFAULT_RELAY_URL).replace(/\/+$/, "")}/health`
+        : null,
+  );
 
   return (
     <div className="flex flex-col gap-3 text-sm">
@@ -36,6 +44,15 @@ export function ProvingSettings() {
             onChange={() => setProving({ ...proving, mode: "local" })}
           />
           Local proof server
+        </label>
+        <label className="flex items-center gap-2">
+          <input
+            type="radio"
+            name="proving"
+            checked={proving.mode === "relay"}
+            onChange={() => setProving({ ...proving, mode: "relay" })}
+          />
+          Helikia proof relay
         </label>
       </fieldset>
 
@@ -61,6 +78,37 @@ export function ProvingSettings() {
               {reachable ? "Reachable" : "Unreachable"}
             </Badge>
           )}
+        </form>
+      )}
+
+      {proving.mode === "relay" && (
+        <form
+          className="flex flex-col gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setProving({ ...proving, relayUrl: relay.trim() });
+          }}
+        >
+          <div className="flex items-center gap-2">
+            <Input
+              aria-label="Proof relay URL"
+              value={relay}
+              onChange={(e) => setRelay(e.target.value)}
+              className="max-w-72 font-mono"
+            />
+            <Button type="submit" variant="outline" size="sm" disabled={relay.trim() === proving.relayUrl}>
+              Apply
+            </Button>
+            {reachable !== null && (
+              <Badge variant={reachable ? "secondary" : "destructive"}>
+                {reachable ? "Reachable" : "Unreachable"}
+              </Badge>
+            )}
+          </div>
+          <p className="max-w-prose text-xs text-muted-foreground">
+            Sends only this proof's inputs to the relay, which adds the proving key it already holds. Like any
+            prover, the relay sees your credential: use one you run yourself.
+          </p>
         </form>
       )}
     </div>
