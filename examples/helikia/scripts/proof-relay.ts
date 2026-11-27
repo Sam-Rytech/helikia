@@ -91,7 +91,8 @@ http
       );
       res.writeHead(upstream.status, { ...cors, 'Content-Type': 'application/octet-stream' }).end(out);
     } catch (e) {
-      console.error(`${new Date().toISOString()} ${route} failed: ${e instanceof Error ? e.message : String(e)}`);
+      const cause = e instanceof Error && e.cause ? ` (cause: ${e.cause instanceof Error ? `${e.cause.name}: ${e.cause.message}` : String(e.cause)})` : '';
+      console.error(`${new Date().toISOString()} ${route} failed: ${e instanceof Error ? e.message : String(e)}${cause}`);
       res.writeHead(500, cors).end(e instanceof Error ? e.message : String(e));
     }
   })
