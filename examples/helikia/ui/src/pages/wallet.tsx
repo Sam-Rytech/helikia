@@ -67,8 +67,8 @@ function causeChain(err: unknown): string {
     }
     e = (e as { cause?: unknown }).cause;
   }
-  return lines.map((l, i) => `${"  ".repeat(i)}${i ? "cause: " : ""}${l}`).join("
-");
+  const NL = String.fromCharCode(10);
+  return lines.map((l, i) => `${"  ".repeat(i)}${i ? "cause: " : ""}${l}`).join(NL);
 }
 
 /** Turns the circuit's assert messages into the holder's language. */
