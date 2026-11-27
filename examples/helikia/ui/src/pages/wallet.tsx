@@ -47,6 +47,30 @@ const STEPS: { phase: Phase; label: string }[] = [
 ];
 const ORDER: Phase[] = ["checking", "proving", "submitting", "done"];
 
+/**
+ * Every message down the error's cause chain. Midnight.js redacts the top
+ * message of a prove or submit failure and keeps the provider's own reason on
+ * `cause`; wallet errors may be plain objects with a `_tag`, `reason` or `message`.
+ */
+function causeChain(err: unknown): string {
+  const lines: string[] = [];
+  let e: unknown = err;
+  for (let depth = 0; e !== undefined && e !== null && depth < 8; depth++) {
+    if (e instanceof Error) {
+      lines.push(`${e.name}: ${e.message}`);
+    } else if (typeof e === "object") {
+      const o = e as Record<string, unknown>;
+      const parts = ["_tag", "type", "code", "reason", "message"].filter((k) => o[k] !== undefined).map((k) => `${k}=${String(o[k])}`);
+      lines.push(parts.length ? parts.join(" ") : JSON.stringify(o, (_k, v) => (typeof v === "bigint" ? v.toString() : v)).slice(0, 500));
+    } else {
+      lines.push(String(e));
+    }
+    e = (e as { cause?: unknown }).cause;
+  }
+  return lines.map((l, i) => `${"  ".repeat(i)}${i ? "cause: " : ""}${l}`).join("
+");
+}
+
 /** Turns the circuit's assert messages into the holder's language. */
 function explain(err: unknown): string {
   const m = errorMessage(err, "The proof failed");
@@ -79,6 +103,7 @@ export function WalletPage({ net }: { net: Net }) {
   const [siteLabel, setSiteLabel] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
   const [problem, setProblem] = useState<string | null>(null);
+  const [detail, setDetail] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [txId, setTxId] = useState<string | null>(null);
   const contractRef = useRef<{ key: HelikiaProviders; contract: HelikiaContract } | null>(null);
@@ -139,6 +164,7 @@ export function WalletPage({ net }: { net: Net }) {
   async function prove() {
     if (!providers || !cred || !siteHex || !sessionHex) return;
     setProblem(null);
+    setDetail(null);
     setTxId(null);
     setElapsed(0);
     setPhase("checking");
@@ -163,6 +189,7 @@ export function WalletPage({ net }: { net: Net }) {
       setPhase("done");
     } catch (e) {
       setProblem(explain(e));
+      setDetail(causeChain(e));
       setPhase("failed");
     }
   }
@@ -292,6 +319,14 @@ export function WalletPage({ net }: { net: Net }) {
             </div>
           )}
           {problem && <p className="text-sm text-destructive">{problem}</p>}
+          {detail && (
+            <details className="text-xs text-muted-foreground">
+              <summary className="cursor-pointer">Technical details</summary>
+              <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-sm bg-secondary p-3 font-mono">
+                {detail}
+              </pre>
+            </details>
+          )}
           {working && (
             <p className="text-xs text-muted-foreground">Keep this tab open until it's done.</p>
           )}
