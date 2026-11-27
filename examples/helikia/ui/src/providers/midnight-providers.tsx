@@ -11,6 +11,7 @@ import {
   createContractProviders,
   createProviders,
   DEFAULT_PROOF_SERVER_URL,
+  DEFAULT_RELAY_URL,
   type ContractProviders,
   type HelikiaProviders,
   type ProvingMode,
@@ -53,8 +54,12 @@ const MidnightProvidersContext =
 function initialProving(): ProvingOptions {
   try {
     const saved = JSON.parse(storage.get(PROVING_KEY) ?? "null") as Partial<ProvingOptions> | null;
-    const mode: ProvingMode = saved?.mode === "local" ? "local" : "wallet";
-    return { mode, proofServerUrl: saved?.proofServerUrl || DEFAULT_PROOF_SERVER_URL };
+    const mode: ProvingMode = saved?.mode === "local" || saved?.mode === "relay" ? saved.mode : "wallet";
+    return {
+      mode,
+      proofServerUrl: saved?.proofServerUrl || DEFAULT_PROOF_SERVER_URL,
+      relayUrl: saved?.relayUrl || DEFAULT_RELAY_URL,
+    };
   } catch {
     return { mode: "wallet", proofServerUrl: DEFAULT_PROOF_SERVER_URL };
   }
