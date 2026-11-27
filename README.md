@@ -31,6 +31,7 @@ proof.
 |---|---|
 | Preprod contract | `df8884a5f8144d22de2b1f7c964982e3228c7b5d4e6dca4ef5faa06525844d47` (block 3594974) |
 | A real pass on Preprod | `provePass` tx id `00e3f2702c2ce326fcf3f436cb753cffa3c9b8b14464fdaa8c102cf15595c68d8e` (block 3595001; proof 70.7 s) |
+| A pass from a browser wallet | 1AM on Preprod, through `/wallet`: `provePass` tx id `000d3d0bc2a6e3d4d516448972e2b2bd51ae101c18ec2b61013136b3eaf2f57a21` (proof 50.6 s); the shop unlocked by itself |
 | Check it yourself | open `/verify?net=preprod&session=91548cb849f7e804d11fb4ac7cd0e9099c801c1aeb0fc653a6999be7950e008a` in the app: no wallet needed |
 | Video | _pending_ |
 | Deck | _pending_ |
@@ -129,6 +130,11 @@ New test credentials: `npm run issue -- --name dave --out creds/dave.json`.
 - **Session ids are bearer values:** whoever proves first for a session claims it. That's
   fine because the shop hands its session id only to its own customer's browser.
 - **The admin key can't be rotated** (`adminPk` is sealed).
+- **Proving needs a nearby prover.** A proof takes about a minute to compute, but the standard
+  client uploads the 235 MB proving key with every proof. With a proof server on the user's
+  machine that's instant; from far away it isn't. The demo uses a small relay next to the proof
+  server (`npm run proof:relay`) that adds the key itself. Like any prover, it sees the
+  credential's private inputs, so run it only where you'd run your own proof server.
 
 ## Repository
 

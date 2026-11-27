@@ -52,4 +52,17 @@ npm run build -w @midnight-ntwrk/example-helikia-ui
 - In a browser on the local devnet, without a wallet: `/shop` loads the contract and the
   registered site, unlocks by itself when a pass for its session lands (proved with
   `npm run pass -- --session <the shop's session>`), and `/verify` confirms the pass.
-- **Not yet verified:** proving from `/wallet` with a real browser wallet (Lace or 1AM), locally and on Preprod.
+- **With a real browser wallet on Preprod (1AM 6.4.20, 27 Nov):** `/shop` → `/wallet` → import
+  `creds/dave.json` → prove with "Helikia proof relay" → 1AM balanced and signed → tx
+  `000d3d0b…f57a21`; the shop unlocked by itself. Proof 50.6 s.
+- Not verified: Lace (wallet creation hung in this environment) and the local devnet with a browser wallet.
+
+## Proving modes
+
+- **Wallet proves:** the wallet's own prover. 1AM's "Local" setting uploads the 235 MB key to its
+  proof server with every proof.
+- **Local proof server:** a proof server you run on this machine (`npm run proof:up`).
+- **Helikia proof relay:** `npm run proof:relay` next to a proof server (port 6301). The browser
+  sends only the proof's inputs; the relay adds the key from disk. It also submits the
+  wallet-signed transaction through Blockfrost's Preprod node, because 1AM 6.4.20 submits to the
+  decommissioned `rpc.preprod.midnight.network`. Start it with `BLOCKFROST_PROJECT_ID` set.
