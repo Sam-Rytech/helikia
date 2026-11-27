@@ -15,7 +15,8 @@
 // Privacy: it sees the proofs' private inputs, as any prover does.
 
 import http from 'node:http';
-import { createCheckPayload } from '@midnight-ntwrk/midnight-js-protocol/v9';
+import { Transaction, createCheckPayload } from '@midnight-ntwrk/midnight-js-protocol/v9';
+import { makeDefaultSubmissionService } from '@midnightntwrk/wallet-sdk-capabilities/submission';
 import { NodeZkConfigProvider } from '@midnight-ntwrk/midnight-js-node-zk-config-provider';
 import { httpClientProvingProvider } from '@midnight-ntwrk/midnight-js-http-client-proof-provider';
 import { ZKConfigRegistry, zkConfigToProvingKeyMaterial } from '@midnight-ntwrk/midnight-js-types';
@@ -35,6 +36,13 @@ const registry = new ZKConfigRegistry([zk]);
 // sends the 235 MB request in a way the proof server accepts; Node's bare fetch got
 // "other side closed" on it.
 const prover = httpClientProvingProvider(proofServer, zk, { timeout: 15 * 60_000 });
+
+// /submit: the node transactions go to (preprod: Blockfrost, as toolchain.json and src/config.ts use).
+const bf = process.env['BLOCKFROST_PROJECT_ID']?.trim();
+const nodeWs =
+  process.env['MIDNIGHT_NODE_WS'] ??
+  (bf ? `wss://rpc.midnight-preprod.blockfrost.io?project_id=${encodeURIComponent(bf)}` : undefined);
+const submission = nodeWs ? makeDefaultSubmissionService({ relayURL: new URL(nodeWs) }) : undefined;
 async function keyMaterial(keyLocation: string) {
   const resolved = await registry.resolveKeyLocation(keyLocation);
   if (resolved !== undefined) return zkConfigToProvingKeyMaterial(resolved);
@@ -64,9 +72,27 @@ http
     if (req.method === 'OPTIONS') return void res.writeHead(204, cors).end();
     if (req.method === 'GET' && req.url === '/health') return void res.writeHead(200, cors).end('ok');
     const route = req.method === 'POST' ? req.url : undefined;
-    if (route !== '/check' && route !== '/prove' && route !== '/lookup')
+    if (route !== '/check' && route !== '/prove' && route !== '/lookup' && route !== '/submit')
       return void res.writeHead(404, cors).end('not found');
     const t0 = Date.now();
+    if (route === '/submit') {
+      // A balanced, signed, proven transaction from the browser's wallet,
+      // submitted to a working node. It is exactly what goes on chain, so the
+      // relay learns nothing a block explorer wouldn't.
+      try {
+        if (!submission) throw new Error('No node configured: set MIDNIGHT_NODE_WS or BLOCKFROST_PROJECT_ID');
+        const bytes = await readBody(req);
+        const tx = Transaction.deserialize('signature', 'proof', 'binding', bytes);
+        const txId = tx.identifiers()[0] ?? '';
+        await submission.submitTransaction(tx as never, 'InBlock');
+        console.log(`${new Date().toISOString()} /submit ${txId} -> in block in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+        return void res.writeHead(200, { ...cors, 'Content-Type': 'text/plain' }).end(txId);
+      } catch (e) {
+        const msg = e instanceof Error ? `${e.message}${e.cause ? ` (cause: ${String((e.cause as Error).message ?? e.cause)})` : ''}` : String(e);
+        console.error(`${new Date().toISOString()} /submit failed: ${msg}`);
+        return void res.writeHead(502, cors).end(msg);
+      }
+    }
     try {
       const { keyLocation, binding, preimage } = decodeEnvelope(await readBody(req));
       const km = await keyMaterial(keyLocation);
@@ -105,4 +131,8 @@ http
       res.writeHead(500, cors).end(e instanceof Error ? e.message : String(e));
     }
   })
-  .listen(port, () => console.log(`proof relay on :${port} -> ${proofServer} (keys from ${zkConfigPath})`));
+  .listen(port, () =>
+    console.log(
+      `proof relay on :${port} -> ${proofServer} (keys from ${zkConfigPath}); submit ${submission ? 'via ' + new URL(nodeWs!).host : 'disabled'}`,
+    ),
+  );

@@ -197,7 +197,21 @@ export async function createContractProviders<C extends string>(
   // transaction itself (the same id the indexer reports).
   const midnightProvider = createLedger9MidnightProvider(async (handle) => {
     const bytes = handle.serialize();
-    await api.submitTransaction(toHex(bytes));
+    if (proving.mode === "relay") {
+      // Helikia: the wallet has balanced and signed the transaction; the relay
+      // submits it through a working Preprod node. Some wallets (1AM 6.4.20)
+      // still submit to the decommissioned rpc.preprod.midnight.network. A
+      // finished transaction is what goes on chain, so nothing private is sent.
+      const base = (proving.relayUrl || DEFAULT_RELAY_URL).replace(/\/+$/, "");
+      const res = await fetch(`${base}/submit`, {
+        method: "POST",
+        body: bytes as unknown as BodyInit,
+        headers: { "Content-Type": "application/octet-stream" },
+      });
+      if (!res.ok) throw new Error(`Proof relay could not submit the transaction: ${await res.text()}`);
+    } else {
+      await api.submitTransaction(toHex(bytes));
+    }
     const tx = Transaction.deserialize("signature", "proof", "binding", bytes);
     const [txId] = tx.identifiers();
     if (!txId) throw new Error("Submitted transaction has no identifier");
