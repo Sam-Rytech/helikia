@@ -83,9 +83,25 @@ export function relayProofProvider(relayUrl: string, timeoutMs = 10 * 60_000): P
     async prove(serializedPreimage: Uint8Array, keyLocation: string, overwriteBindingInput?: bigint) {
       return post(`${base}/prove`, envelope(serializedPreimage, keyLocation, overwriteBindingInput), timeoutMs);
     },
-    // The relay holds the key material; the browser never needs it.
-    async lookupKey() {
-      return undefined;
+    // The ledger asks for key material before proving. The relay answers with
+    // the small parts (verifier key, IR); the prover key stays with the relay,
+    // which attaches it to /prove, so the browser never downloads or uploads it.
+    async lookupKey(keyLocation: string) {
+      const res = await fetch(`${base}/lookup`, {
+        method: 'POST',
+        body: envelope(new Uint8Array(0), keyLocation) as never,
+        headers: { 'Content-Type': 'application/octet-stream' },
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      if (res.status === 404) return undefined; // a protocol builtin: the proof server has it
+      if (!res.ok) throw new Error(`Proof relay ${base}/lookup answered ${res.status}`);
+      const out = new Uint8Array(await res.arrayBuffer());
+      const vkLen = new DataView(out.buffer, out.byteOffset, out.byteLength).getUint32(0);
+      return {
+        proverKey: new Uint8Array(0),
+        verifierKey: out.slice(4, 4 + vkLen),
+        ir: out.slice(4 + vkLen),
+      };
     },
   };
   // Same handler httpClientProofProvider registers for ledger 9, with this proving provider.
