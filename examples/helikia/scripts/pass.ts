@@ -16,7 +16,7 @@
 
 import fs from 'node:fs';
 import { randomBytes } from 'node:crypto';
-import { parseArgs } from 'node:util';
+import { inspect, parseArgs } from 'node:util';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { fromHex, toHex } from '@midnight-ntwrk/midnight-js-utils';
 import { pureCircuits } from '../contract/index.js';
@@ -79,5 +79,7 @@ try {
   console.log(`  proof   ${result.proofSeconds.toFixed(1)}s (total ${result.totalSeconds.toFixed(1)}s); passes on contract: ${after.passes}`);
   process.exit(0);
 } catch (err) {
+  // DEBUG_ERR=1 prints the whole cause chain (midnight-js redacts the top message).
+  if (process.env['DEBUG_ERR']) console.error(inspect(err, { depth: 8 }));
   die(err instanceof Error ? err.message : String(err));
 }
