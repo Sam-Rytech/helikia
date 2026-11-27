@@ -15,8 +15,9 @@
 // Privacy: it sees the proofs' private inputs, as any prover does.
 
 import http from 'node:http';
-import { createCheckPayload, createProvingPayload } from '@midnight-ntwrk/midnight-js-protocol/v9';
+import { createCheckPayload } from '@midnight-ntwrk/midnight-js-protocol/v9';
 import { NodeZkConfigProvider } from '@midnight-ntwrk/midnight-js-node-zk-config-provider';
+import { httpClientProvingProvider } from '@midnight-ntwrk/midnight-js-http-client-proof-provider';
 import { ZKConfigRegistry, zkConfigToProvingKeyMaterial } from '@midnight-ntwrk/midnight-js-types';
 import { zkConfigPath } from '../contract/index.js';
 import { decodeEnvelope } from '../src/proof-relay.js';
@@ -30,6 +31,10 @@ const zk = new NodeZkConfigProvider<string>(zkConfigPath);
 // to the circuit and checks against the verifier key; a bare name falls back
 // to the flat provider; anything else is a protocol builtin.
 const registry = new ZKConfigRegistry([zk]);
+// /prove goes through the library's own client (the path `npm run pass` uses), which
+// sends the 235 MB request in a way the proof server accepts; Node's bare fetch got
+// "other side closed" on it.
+const prover = httpClientProvingProvider(proofServer, zk, { timeout: 15 * 60_000 });
 async function keyMaterial(keyLocation: string) {
   const resolved = await registry.resolveKeyLocation(keyLocation);
   if (resolved !== undefined) return zkConfigToProvingKeyMaterial(resolved);
@@ -78,8 +83,12 @@ http
         console.log(`${new Date().toISOString()} /lookup ${keyLocation} -> ${out.length} bytes`);
         return void res.writeHead(200, { ...cors, 'Content-Type': 'application/octet-stream' }).end(out);
       }
-      const payload =
-        route === '/check' ? createCheckPayload(preimage, km?.ir) : createProvingPayload(preimage, binding, km);
+      if (route === '/prove') {
+        const proof = await prover.prove(preimage, keyLocation, binding);
+        console.log(`${new Date().toISOString()} /prove ${keyLocation} -> ok in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+        return void res.writeHead(200, { ...cors, 'Content-Type': 'application/octet-stream' }).end(proof);
+      }
+      const payload = createCheckPayload(preimage, km?.ir);
       const upstream = await fetch(`${proofServer}${route}`, {
         method: 'POST',
         body: payload as never,
