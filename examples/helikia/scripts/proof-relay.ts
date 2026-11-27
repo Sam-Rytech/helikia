@@ -1,0 +1,77 @@
+// This file is part of example-helikia.
+// SPDX-License-Identifier: Apache-2.0
+//
+// Proof relay: runs next to the proof server and attaches the proving keys
+// from disk, so a browser far away sends only the small per-proof inputs.
+// Client side: src/proof-relay.ts (relayProofProvider). Why it exists is
+// explained there.
+//
+//   npm run proof:relay        # listens on :6301, proof server at :6300
+//   PROOF_RELAY_PORT=6301 MIDNIGHT_PROOF_SERVER=http://127.0.0.1:6300
+//
+// It builds exactly the payloads httpClientProvingProvider builds
+// (createCheckPayload / createProvingPayload with the circuit's key material,
+// none for protocol builtins, which the proof server supplies itself).
+// Privacy: it sees the proofs' private inputs, as any prover does.
+
+import http from 'node:http';
+import { createCheckPayload, createProvingPayload } from '@midnight-ntwrk/midnight-js-protocol/v9';
+import { NodeZkConfigProvider } from '@midnight-ntwrk/midnight-js-node-zk-config-provider';
+import { zkConfigToProvingKeyMaterial } from '@midnight-ntwrk/midnight-js-types';
+import { zkConfigPath } from '../contract/index.js';
+import { decodeEnvelope } from '../src/proof-relay.js';
+
+const port = Number(process.env['PROOF_RELAY_PORT'] ?? 6301);
+const proofServer = (process.env['MIDNIGHT_PROOF_SERVER'] ?? 'http://127.0.0.1:6300').replace(/\/+$/, '');
+const zk = new NodeZkConfigProvider<string>(zkConfigPath);
+
+async function keyMaterial(keyLocation: string) {
+  try {
+    return zkConfigToProvingKeyMaterial(await zk.get(keyLocation));
+  } catch {
+    return undefined; // a protocol builtin (or unknown): the proof server supplies it
+  }
+}
+
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
+  'Access-Control-Allow-Headers': 'content-type',
+};
+
+const readBody = (req: http.IncomingMessage) =>
+  new Promise<Uint8Array>((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    req.on('data', (c: Buffer) => chunks.push(c));
+    req.on('end', () => resolve(new Uint8Array(Buffer.concat(chunks))));
+    req.on('error', reject);
+  });
+
+http
+  .createServer(async (req, res) => {
+    if (req.method === 'OPTIONS') return void res.writeHead(204, cors).end();
+    if (req.method === 'GET' && req.url === '/health') return void res.writeHead(200, cors).end('ok');
+    const route = req.method === 'POST' ? req.url : undefined;
+    if (route !== '/check' && route !== '/prove') return void res.writeHead(404, cors).end('not found');
+    const t0 = Date.now();
+    try {
+      const { keyLocation, binding, preimage } = decodeEnvelope(await readBody(req));
+      const km = await keyMaterial(keyLocation);
+      const payload =
+        route === '/check' ? createCheckPayload(preimage, km?.ir) : createProvingPayload(preimage, binding, km);
+      const upstream = await fetch(`${proofServer}${route}`, {
+        method: 'POST',
+        body: payload as unknown as BodyInit,
+        headers: { 'Content-Type': 'application/octet-stream' },
+      });
+      const out = new Uint8Array(await upstream.arrayBuffer());
+      console.log(
+        `${new Date().toISOString()} ${route} ${keyLocation} key=${km ? 'disk' : 'builtin'} -> ${upstream.status} in ${((Date.now() - t0) / 1000).toFixed(1)}s`,
+      );
+      res.writeHead(upstream.status, { ...cors, 'Content-Type': 'application/octet-stream' }).end(out);
+    } catch (e) {
+      console.error(`${new Date().toISOString()} ${route} failed: ${e instanceof Error ? e.message : String(e)}`);
+      res.writeHead(500, cors).end(e instanceof Error ? e.message : String(e));
+    }
+  })
+  .listen(port, () => console.log(`proof relay on :${port} -> ${proofServer} (keys from ${zkConfigPath})`));

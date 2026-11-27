@@ -19,6 +19,7 @@ import type { EnvironmentConfiguration } from '@midnight-ntwrk/testkit-js';
 import { CompiledHelikiaContract, ledger, zkConfigPath, type Ledger } from '../contract/index.js';
 import type { HelikiaPrivateState } from '../contract/witnesses.js';
 import { readDeployments } from './deployments.js';
+import { relayProofProvider } from './proof-relay.js';
 import { buildProviders, ledgerState, type HelikiaCircuits, type HelikiaProviders } from './providers.js';
 import { MidnightWalletProvider, resolveWallet, syncWallet, waitForDust, waitForNightThenDust } from './wallet.js';
 
@@ -93,6 +94,12 @@ export async function openSession(walletRole = 'ALICE'): Promise<Session> {
   // A throwaway private-state store: each call sets the state it needs, and
   // nothing (admin secret, credential) outlives this process.
   const providers = buildProviders(wallet, zkConfigPath, config);
+  // PROOF_RELAY_URL: prove through scripts/proof-relay.ts (the browser's path) instead of the proof server.
+  const relay = process.env['PROOF_RELAY_URL'];
+  if (relay) {
+    console.log(`  proving through the relay at ${relay}`);
+    return { providers: { ...providers, proofProvider: relayProofProvider(relay) }, stop: () => wallet.stop() };
+  }
   return { providers, stop: () => wallet.stop() };
 }
 
