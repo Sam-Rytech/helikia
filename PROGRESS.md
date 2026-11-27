@@ -11,7 +11,7 @@ Nov 26, 2026 · Omolayo Temitayo Samuel
 | Idea and name | Done: Helikia, private over-18 proof from a mobile ID |
 | Architecture | Done: see `ARCHITECTURE.md` |
 | AKINDO registration (Discord + Telegram IDs) | To do Thursday |
-| Current gate | All gates passed (G4 on 27 Nov). Left: browser-wallet run, deck, video, make repo public, submit |
+| Current gate | All gates passed; browser-wallet pass on Preprod verified (1AM, 27 Nov). Left: deck, video, make repo public, submit |
 
 Rule for this file: tick a gate only with evidence (a command's output, a transaction hash, a screenshot) pasted under it.
 
@@ -90,7 +90,7 @@ G1 is the project's biggest risk. If G1 and its fallback both fail on Thursday, 
   - **Real pass (Alice):** `provePass` tx id **`00e3f2702c2ce326fcf3f436cb753cffa3c9b8b14464fdaa8c102cf15595c68d8e`** (block 3595001, proof 70.7 s, total 89.9 s), session `91548cb849f7e804d11fb4ac7cd0e9099c801c1aeb0fc653a6999be7950e008a`.
   - **Checker, no wallet:** `/verify?net=preprod&session=91548cb8…008a` in the browser read Preprod via Blockfrost and showed "This session passed the 18+ check for Vinoteca (demo)" (passes 1, issuers 1, sites 1).
   - **Shop unlocks from it:** `/shop?net=preprod` (locked, session `d3b1f463…064c`), then `npm run pass -- --cred creds/bob.json --session <that>` → `provePass` tx id `009245500999b32d84da6b760831ea28fad22f4b7e6df3a2172db97729e802db15` (block 3595072, proof 53.3 s); the page switched to "Age verified" by itself.
-  - Not yet: a pass from `/wallet` with a browser wallet (Lace/1AM).
+  - **Browser wallet (1AM 6.4.20) on Preprod, 27 Nov:** `/shop?net=preprod` (session `315cb795…aa80`) → `/wallet` → imported `creds/dave.json` → "Prove I'm 18 or over" with "Helikia proof relay" → 1AM balanced and signed → `provePass` tx id **`000d3d0bc2a6e3d4d516448972e2b2bd51ae101c18ec2b61013136b3eaf2f57a21`**; the shop switched to "Age verified" by itself; `npm run admin -- status` shows the session passed (passes 4). Relay log: `/check` 1.7 s, `/lookup` 15 KB, `/prove` 50.6 s, `/submit` in block 3.8 s. 1AM's DUST came from our sponsor wallet (`npm run sponsor:dust`, registration tx `00c4c945…5e283`).
 
 ## Day-by-day plan
 
@@ -183,5 +183,8 @@ The technical gate is automatic: missing any of these can disqualify the entry b
 | 26 Nov | Holder private state in memory, not persistent IndexedDB | No passphrase step in the demo. The credential lives only in that tab and is gone when it closes |
 | 26 Nov | First Preprod deploy attempt failed: wallet sync timed out at 150 min (`MIDNIGHT_SYNC_TIMEOUT_MS`) with shielded and unshielded synced but DUST not, so no wallet state was saved | A fresh wallet replays about 2.1M shielded entries through Blockfrost (~150/s). Next: rerun with a longer timeout (e.g. 6 h), keep the Codespace awake (it stops after 30 idle min), and check DUST progress at debug level |
 | 27 Nov | Preprod wallets start their DUST sync at the Ledger 9 fork (cursor 1857961, version 2001100), supplied in `src/wallet.ts` | The SDK's fork search gets 30 s with no retries and never finishes through Blockfrost, so a fresh wallet replayed ~2.1M DUST events (~14 h; the first attempt timed out). The same search with retries found the cursor in 6 min; the fixed run synced in 37 min |
+| 27 Nov | Proof relay (`scripts/proof-relay.ts` + `src/proof-relay.ts`, UI mode "Helikia proof relay") | `httpClientProofProvider` uploads the 235 MB provePass key with every proof; from a home connection to the Codespace that is ~35 min and hits the client's 5-min timeout. The relay sits next to the proof server, attaches the key from disk, and the browser sends only the per-proof inputs: a browser proof took 50.6 s. Trade-off stated in the UI: like any prover, the relay sees the private inputs |
+| 27 Nov | The relay also submits wallet-signed transactions (`/submit`, via Blockfrost's preprod node) | 1AM 6.4.20 submits to `rpc.preprod.midnight.network`, which answers HTTP 410 ENDPOINT_DECOMMISSIONED, and its node URL can't be edited. 1AM still balances and signs; a finished transaction is public anyway |
+| 27 Nov | 1AM's DUST sponsored by our script wallets (`npm run sponsor:dust`: Alice → 3000 NIGHT → Bob, registered with 1AM's DUST address as receiver) | 1AM's own "Generate DUST" always failed for the same dead-node reason |
 
 Add a row here every time a gate fails or scope changes.
