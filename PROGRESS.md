@@ -11,7 +11,7 @@ Nov 26, 2026 · Omolayo Temitayo Samuel
 | Idea and name | Done: Helikia, private over-18 proof from a mobile ID |
 | Architecture | Done: see `ARCHITECTURE.md` |
 | AKINDO registration (Discord + Telegram IDs) | To do Thursday |
-| Current gate | G4 Preprod (G1, G2, G3 passed 26 Nov; deploy/admin/pass scripts done and tested locally) |
+| Current gate | All gates passed (G4 on 27 Nov). Left: browser-wallet run, deck, video, make repo public, submit |
 
 Rule for this file: tick a gate only with evidence (a command's output, a transaction hash, a screenshot) pasted under it.
 
@@ -84,7 +84,13 @@ G1 is the project's biggest risk. If G1 and its fallback both fail on Thursday, 
   status: issuers 1, sites 1, passes 2, sessions 2
   ```
   Browser app (`examples/helikia/ui`), 26 Nov: typecheck clean, `test:unit` **67 passed** (including the real circuits in memory with `creds/alice.json`), and the production build passes. In the browser pane on the local devnet (contract `d2558b6a…8f44`): `/shop` loaded the contract and registered site with no wallet; `npm run pass -- --cred creds/alice.json --session <the shop's session>` proved in 52.8 s (block 188), and the shop unlocked by itself ("Age verified"). `/verify` then showed "This session passed the 18+ check for Vinoteca (demo)", 2 passes. Not yet run: proving from `/wallet` with Lace or 1AM.
-- G4:
+- G4: **PASSED 27 Nov** (Preprod, through Blockfrost; proof server 9.0.2 in the Codespace).
+  - Contract: **`df8884a5f8144d22de2b1f7c964982e3228c7b5d4e6dca4ef5faa06525844d47`** (block 3594974; deploy tx id `007b7cce40bb109b17a26181c50fd81ecf1ad8bd6a9d7c82978a6a63cb3d72bad5`, tx hash `eee32dc758afa4bf6521901dd6d599e1c7d4a72ad9d84e8e59705da348fd1a9c`). Recorded in `examples/helikia/deployments/preprod.json`.
+  - `addIssuer` tx id `007ceb90b77ed147ac6e2ed7627c164cc4022ca86c928366db743e90dd5f0b4420` (block 3594980, proof 9.6 s). `registerSite` tx id `00421920f903b170ea13e974c592c159d0a40ae0f8d77e5e86dba473be4529be44` (block 3594985, proof 3.4 s).
+  - **Real pass (Alice):** `provePass` tx id **`00e3f2702c2ce326fcf3f436cb753cffa3c9b8b14464fdaa8c102cf15595c68d8e`** (block 3595001, proof 70.7 s, total 89.9 s), session `91548cb849f7e804d11fb4ac7cd0e9099c801c1aeb0fc653a6999be7950e008a`.
+  - **Checker, no wallet:** `/verify?net=preprod&session=91548cb8…008a` in the browser read Preprod via Blockfrost and showed "This session passed the 18+ check for Vinoteca (demo)" (passes 1, issuers 1, sites 1).
+  - **Shop unlocks from it:** `/shop?net=preprod` (locked, session `d3b1f463…064c`), then `npm run pass -- --cred creds/bob.json --session <that>` → `provePass` tx id `009245500999b32d84da6b760831ea28fad22f4b7e6df3a2172db97729e802db15` (block 3595072, proof 53.3 s); the page switched to "Age verified" by itself.
+  - Not yet: a pass from `/wallet` with a browser wallet (Lace/1AM).
 
 ## Day-by-day plan
 
@@ -114,18 +120,18 @@ Preprod checklist (all go in the gitignored repo-root `.env.preprod`, in the Cod
 4. In `examples/helikia`: `npm run proof:up`, `npm run wait:dust`, `npm run deploy:preprod`, then `MIDNIGHT_NETWORK=preprod npm run admin -- add-issuer`, `... register-site`, `... npm run pass -- --cred creds/alice.json` (the G4 tx hash). Commit `deployments/preprod.json`.
 5. Back up `examples/helikia/.helikia/admin.json` (the admin secret; a copy is on the laptop, gitignored).
 
-- [ ] Fund a wallet from the Preprod faucet; register DUST
-- [ ] Deploy to Preprod; record the contract address
+- [x] Fund a wallet from the Preprod faucet; register DUST
+- [x] Deploy to Preprod; record the contract address
 - [x] `/wallet` page: import the test credential (ID card with redactions), "Prove I'm 18 or over", step progress with seconds. Real-wallet run still to do
 - [x] `/shop` page: locked until a pass for its session appears (tested on local devnet)
 - [x] `/verify` public checker: reads the `sessions` map from the indexer, no wallet (tested on local devnet)
-- [ ] One real pass on Preprod; save the transaction hash (**G4**)
+- [x] One real pass on Preprod; save the transaction hash (**G4**)
 
 ### Sunday 29 Nov — make it judgeable
 
 - [ ] README: problem, demo link, contract address, transaction hashes, public/private table, trap counts, known limits, how to run
 - [ ] Run Tell on the repo; fix what it flags; put the grade in the README
-- [ ] CI that runs the simulator tests on push
+- [x] CI that runs the simulator tests on push (`.github/workflows/helikia.yml`, green)
 - [ ] Deck (problem, demo, how it works, who pays, roadmap, team)
 - [ ] Stretch, only if everything above is ticked: device binding, then DUST sponsorship
 
@@ -138,14 +144,14 @@ Preprod checklist (all go in the gitignored repo-root `.env.preprod`, in the Cod
 
 The technical gate is automatic: missing any of these can disqualify the entry before a judge reads it.
 
-- [ ] Compact contract compiles with toolchain 0.36.1
+- [x] Compact contract compiles with toolchain 0.36.1
 - [ ] Public GitHub repo with the `midnightntwrk` topic
-- [ ] Apache-2.0 `LICENSE` file at the root
+- [x] Apache-2.0 `LICENSE` file at the root
 - [ ] README with setup, demo, contract address and limits
 - [ ] Pitch deck link
 - [ ] Demo video link (public or unlisted)
 - [ ] Progress description for this wave (what was built since the start of Wave 3)
-- [ ] Preprod contract address and at least one pass transaction hash in the submission text
+- [ ] Preprod contract address and at least one pass transaction hash in the submission text (values ready: see G4 evidence)
 
 ## Risks and decisions
 
@@ -176,5 +182,6 @@ The technical gate is automatic: missing any of these can disqualify the entry b
 | 26 Nov | Ejected `examples/helikia/ui` from the new:ui generator (removed `new-ui.json`, `.template-files`, `verification.json`, its VERIFIED.md row) | The template gates every page behind a wallet connection, but `/shop` and `/verify` must work without one. One app, three routes, built on the template's wallet and provider code. CI's generic UI job no longer covers it: add a helikia UI step on Sunday |
 | 26 Nov | Holder private state in memory, not persistent IndexedDB | No passphrase step in the demo. The credential lives only in that tab and is gone when it closes |
 | 26 Nov | First Preprod deploy attempt failed: wallet sync timed out at 150 min (`MIDNIGHT_SYNC_TIMEOUT_MS`) with shielded and unshielded synced but DUST not, so no wallet state was saved | A fresh wallet replays about 2.1M shielded entries through Blockfrost (~150/s). Next: rerun with a longer timeout (e.g. 6 h), keep the Codespace awake (it stops after 30 idle min), and check DUST progress at debug level |
+| 27 Nov | Preprod wallets start their DUST sync at the Ledger 9 fork (cursor 1857961, version 2001100), supplied in `src/wallet.ts` | The SDK's fork search gets 30 s with no retries and never finishes through Blockfrost, so a fresh wallet replayed ~2.1M DUST events (~14 h; the first attempt timed out). The same search with retries found the cursor in 6 min; the fixed run synced in 37 min |
 
 Add a row here every time a gate fails or scope changes.
