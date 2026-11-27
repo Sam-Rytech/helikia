@@ -60,6 +60,7 @@ import {
   logger as testkitLogger,
 } from '@midnight-ntwrk/testkit-js';
 import * as Rx from 'rxjs';
+import { Option } from 'effect';
 import type { Logger } from 'pino';
 
 // A proven, not yet bound ledger 9 transaction: what a contract call or deploy
@@ -247,7 +248,7 @@ export class MidnightWalletProvider implements Ledger9WalletProvider {
         ? base.withMnemonic(secret.value)
         : base.withSeed(secret.value);
 
-    skipLedgerV8DustHistory(builder);
+    skipLedgerV8DustHistory(builder, env);
 
     const built = await builder.buildWithoutStarting();
     const { seeds, keystore } = built;
@@ -410,8 +411,51 @@ function stateFileFor(networkId: string, masterSeed: string): string | undefined
  * the wallet's Ledger 8 DUST transaction history, which test wallets don't use.
  * testkit's builder keeps its wallet configuration private, so it is set there.
  */
-function skipLedgerV8DustHistory(builder: FluentWalletBuilder): void {
-  (builder as unknown as { config: { skipLedgerV8DustHistory?: boolean } }).config.skipLedgerV8DustHistory = true;
+function skipLedgerV8DustHistory(builder: FluentWalletBuilder, env: EnvironmentConfiguration): void {
+  const config = (
+    builder as unknown as {
+      config: {
+        skipLedgerV8DustHistory?: boolean;
+        dustTimelineStartProbe?: () => Promise<Option.Option<{ cursor: bigint; version: ProtocolVersion.ProtocolVersion }>>;
+      };
+    }
+  ).config;
+  const known = knownDustTimelineStart(env.networkId);
+  if (known === undefined) {
+    config.skipLedgerV8DustHistory = true;
+    return;
+  }
+  // Helikia: hand the DUST wallet the fork position directly (see knownDustTimelineStart).
+  // skipLedgerV8DustHistory stays off, because with it on the SDK replaces this
+  // probe with its own search.
+  config.skipLedgerV8DustHistory = false;
+  config.dustTimelineStartProbe = () =>
+    Promise.resolve(Option.some({ cursor: known.cursor, version: ProtocolVersion.ProtocolVersion(known.version) }));
+}
+
+/**
+ * Where a network's DUST event timeline reaches Ledger 9 (forks.v9), for
+ * networks where the SDK's own search can't find it.
+ *
+ * Helikia addition. On preprod the SDK's search (wallet-sdk-dust-wallet,
+ * findDustTimelineStart) runs through Blockfrost, where one probe takes several
+ * seconds and some fail transiently. The wallet gives the whole search 30 s and
+ * never retries, so it always returns nothing there, and every fresh wallet
+ * then replays all ~2.1M DUST events from genesis (about 14 hours, ~40/s).
+ * The values below are that same search's answer, run once on 27 Nov 2026 with
+ * a 90 s probe timeout and retries (6 minutes): the last event below the fork
+ * is 1857961, at protocol version 2001100. Override with
+ * HELIKIA_DUST_TIMELINE_START="<cursor>:<version>", or "off" to use the SDK's search.
+ */
+function knownDustTimelineStart(networkId: string): { cursor: bigint; version: bigint } | undefined {
+  const override = process.env['HELIKIA_DUST_TIMELINE_START'];
+  if (override === 'off') return undefined;
+  if (override) {
+    const [cursor, version] = override.split(':');
+    if (!cursor || !version) throw new Error('HELIKIA_DUST_TIMELINE_START must be "<cursor>:<version>" or "off"');
+    return { cursor: BigInt(cursor), version: BigInt(version) };
+  }
+  return networkId === 'preprod' ? { cursor: 1857961n, version: 2001100n } : undefined;
 }
 
 /** The three sub-wallets restored from a snapshot, configured as testkit's WalletFactory configures new ones. */
