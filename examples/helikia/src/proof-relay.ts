@@ -59,7 +59,7 @@ export function decodeEnvelope(body: Uint8Array): { keyLocation: string; binding
     binding = BigInt(new TextDecoder().decode(body.subarray(o, o + bindLen)));
     o += bindLen;
   }
-  return { keyLocation, ...(binding ? { binding } : {}), preimage: body.slice(o) };
+  return { keyLocation, ...(binding !== undefined ? { binding } : {}), preimage: body.slice(o) };
 }
 
 async function post(url: string, body: Uint8Array, timeoutMs: number): Promise<Uint8Array> {
