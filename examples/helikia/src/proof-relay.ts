@@ -21,9 +21,13 @@ import { createProofProviderFromHandlers, type ProofProvider } from '@midnight-n
 
 const NO_BINDING = 0xffffffff;
 
-/** [u32 keyLocation length][keyLocation utf-8][u32 binding length | 0xffffffff][binding][preimage] */
-function envelope(preimage: Uint8Array, keyLocation: string, binding?: Uint8Array): Uint8Array {
+/**
+ * [u32 keyLocation length][keyLocation utf-8][u32 binding length | 0xffffffff][binding, decimal utf-8][preimage]
+ * (the binding input is a bigint)
+ */
+function envelope(preimage: Uint8Array, keyLocation: string, bindingInput?: bigint): Uint8Array {
   const loc = new TextEncoder().encode(keyLocation);
+  const binding = bindingInput === undefined ? undefined : new TextEncoder().encode(bindingInput.toString());
   const out = new Uint8Array(4 + loc.length + 4 + (binding?.length ?? 0) + preimage.length);
   const view = new DataView(out.buffer);
   let o = 0;
@@ -41,7 +45,7 @@ function envelope(preimage: Uint8Array, keyLocation: string, binding?: Uint8Arra
   return out;
 }
 
-export function decodeEnvelope(body: Uint8Array): { keyLocation: string; binding?: Uint8Array; preimage: Uint8Array } {
+export function decodeEnvelope(body: Uint8Array): { keyLocation: string; binding?: bigint; preimage: Uint8Array } {
   const view = new DataView(body.buffer, body.byteOffset, body.byteLength);
   let o = 0;
   const locLen = view.getUint32(o);
@@ -50,9 +54,9 @@ export function decodeEnvelope(body: Uint8Array): { keyLocation: string; binding
   o += locLen;
   const bindLen = view.getUint32(o);
   o += 4;
-  let binding: Uint8Array | undefined;
+  let binding: bigint | undefined;
   if (bindLen !== NO_BINDING) {
-    binding = body.slice(o, o + bindLen);
+    binding = BigInt(new TextDecoder().decode(body.subarray(o, o + bindLen)));
     o += bindLen;
   }
   return { keyLocation, ...(binding ? { binding } : {}), preimage: body.slice(o) };
@@ -61,7 +65,7 @@ export function decodeEnvelope(body: Uint8Array): { keyLocation: string; binding
 async function post(url: string, body: Uint8Array, timeoutMs: number): Promise<Uint8Array> {
   const res = await fetch(url, {
     method: 'POST',
-    body: body as unknown as BodyInit,
+    body: body as never,
     headers: { 'Content-Type': 'application/octet-stream' },
     signal: AbortSignal.timeout(timeoutMs),
   });
@@ -76,7 +80,7 @@ export function relayProofProvider(relayUrl: string, timeoutMs = 10 * 60_000): P
     async check(serializedPreimage: Uint8Array, keyLocation: string) {
       return parseCheckResult(await post(`${base}/check`, envelope(serializedPreimage, keyLocation), timeoutMs));
     },
-    async prove(serializedPreimage: Uint8Array, keyLocation: string, overwriteBindingInput?: Uint8Array) {
+    async prove(serializedPreimage: Uint8Array, keyLocation: string, overwriteBindingInput?: bigint) {
       return post(`${base}/prove`, envelope(serializedPreimage, keyLocation, overwriteBindingInput), timeoutMs);
     },
     // The relay holds the key material; the browser never needs it.
@@ -84,10 +88,9 @@ export function relayProofProvider(relayUrl: string, timeoutMs = 10 * 60_000): P
       return undefined;
     },
   };
+  // Same handler httpClientProofProvider registers for ledger 9, with this proving provider.
+  type V9Tx = { deserialize(c: { v9: typeof Transaction }): { prove(p: never, c: unknown): unknown } };
   return createProofProviderFromHandlers({
-    v9: (tx, _config) =>
-      tx
-        .deserialize({ v9: Transaction })
-        .prove(provingProvider as unknown as Parameters<Transaction['prove']>[0], CostModel.initialCostModel()),
-  } as unknown as Parameters<typeof createProofProviderFromHandlers>[0]);
+    v9: (tx: V9Tx) => tx.deserialize({ v9: Transaction }).prove(provingProvider as never, CostModel.initialCostModel()),
+  } as never);
 }

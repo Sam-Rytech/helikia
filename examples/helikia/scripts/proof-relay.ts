@@ -61,7 +61,7 @@ http
         route === '/check' ? createCheckPayload(preimage, km?.ir) : createProvingPayload(preimage, binding, km);
       const upstream = await fetch(`${proofServer}${route}`, {
         method: 'POST',
-        body: payload as unknown as BodyInit,
+        body: payload as never,
         headers: { 'Content-Type': 'application/octet-stream' },
       });
       const out = new Uint8Array(await upstream.arrayBuffer());
