@@ -1,0 +1,16 @@
+{
+  "network": "preprod",
+  "networkId": "preprod",
+  "contracts": {
+    "helikia": {
+      "address": "df8884a5f8144d22de2b1f7c964982e3228c7b5d4e6dca4ef5faa06525844d47",
+      "txId": "007b7cce40bb109b17a26181c50fd81ecf1ad8bd6a9d7c82978a6a63cb3d72bad5",
+      "txHash": "eee32dc758afa4bf6521901dd6d599e1c7d4a72ad9d84e8e59705da348fd1a9c",
+      "blockHeight": 3594974,
+      "blockHash": "123e3e0810adbd964c74fcd34d4366d7a6016d4b0da440f8abfc3c3ff5785cc6",
+      "deployer": "mn_addr_preprod1qt5j8rtyvay6763ll6526cf3zscezqpqlf4dhh4nx2mm5a7v75xs4kcwtk",
+      "privateStateId": "HelikiaState",
+      "deployedAt": "2026-11-27T01:34:03.225Z"
+    }
+  }
+}
