@@ -90,7 +90,9 @@ export function relayProofProvider(relayUrl: string, timeoutMs = 10 * 60_000): P
   };
   // Same handler httpClientProofProvider registers for ledger 9, with this proving provider.
   type V9Tx = { deserialize(c: { v9: typeof Transaction }): { prove(p: never, c: unknown): unknown } };
+  // Every era needs an entry; this relay serves ledger 9 only.
   return createProofProviderFromHandlers({
+    v8: undefined,
     v9: (tx: V9Tx) => tx.deserialize({ v9: Transaction }).prove(provingProvider as never, CostModel.initialCostModel()),
   } as never);
 }
