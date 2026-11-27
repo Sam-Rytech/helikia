@@ -59,11 +59,25 @@ http
     if (req.method === 'OPTIONS') return void res.writeHead(204, cors).end();
     if (req.method === 'GET' && req.url === '/health') return void res.writeHead(200, cors).end('ok');
     const route = req.method === 'POST' ? req.url : undefined;
-    if (route !== '/check' && route !== '/prove') return void res.writeHead(404, cors).end('not found');
+    if (route !== '/check' && route !== '/prove' && route !== '/lookup')
+      return void res.writeHead(404, cors).end('not found');
     const t0 = Date.now();
     try {
       const { keyLocation, binding, preimage } = decodeEnvelope(await readBody(req));
       const km = await keyMaterial(keyLocation);
+      // The ledger asks for key material before proving. It needs to know the
+      // keys exist; the browser gets the small parts (verifier key and IR) and
+      // never the prover key, which only the relay attaches to /prove.
+      // Reply: [u32 verifierKey length][verifierKey][ir], or 404 for a builtin.
+      if (route === '/lookup') {
+        if (!km) return void res.writeHead(404, cors).end('builtin');
+        const out = new Uint8Array(4 + km.verifierKey.length + km.ir.length);
+        new DataView(out.buffer).setUint32(0, km.verifierKey.length);
+        out.set(km.verifierKey, 4);
+        out.set(km.ir, 4 + km.verifierKey.length);
+        console.log(`${new Date().toISOString()} /lookup ${keyLocation} -> ${out.length} bytes`);
+        return void res.writeHead(200, { ...cors, 'Content-Type': 'application/octet-stream' }).end(out);
+      }
       const payload =
         route === '/check' ? createCheckPayload(preimage, km?.ir) : createProvingPayload(preimage, binding, km);
       const upstream = await fetch(`${proofServer}${route}`, {
