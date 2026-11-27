@@ -17,7 +17,7 @@
 import http from 'node:http';
 import { createCheckPayload, createProvingPayload } from '@midnight-ntwrk/midnight-js-protocol/v9';
 import { NodeZkConfigProvider } from '@midnight-ntwrk/midnight-js-node-zk-config-provider';
-import { zkConfigToProvingKeyMaterial } from '@midnight-ntwrk/midnight-js-types';
+import { ZKConfigRegistry, zkConfigToProvingKeyMaterial } from '@midnight-ntwrk/midnight-js-types';
 import { zkConfigPath } from '../contract/index.js';
 import { decodeEnvelope } from '../src/proof-relay.js';
 
@@ -25,11 +25,18 @@ const port = Number(process.env['PROOF_RELAY_PORT'] ?? 6301);
 const proofServer = (process.env['MIDNIGHT_PROOF_SERVER'] ?? 'http://127.0.0.1:6300').replace(/\/+$/, '');
 const zk = new NodeZkConfigProvider<string>(zkConfigPath);
 
+// The same resolution httpClientProvingProvider uses: key locations arrive
+// qualified ("contract:<address>/provePass?vk=<hash>"), which the registry maps
+// to the circuit and checks against the verifier key; a bare name falls back
+// to the flat provider; anything else is a protocol builtin.
+const registry = new ZKConfigRegistry([zk]);
 async function keyMaterial(keyLocation: string) {
+  const resolved = await registry.resolveKeyLocation(keyLocation);
+  if (resolved !== undefined) return zkConfigToProvingKeyMaterial(resolved);
   try {
     return zkConfigToProvingKeyMaterial(await zk.get(keyLocation));
   } catch {
-    return undefined; // a protocol builtin (or unknown): the proof server supplies it
+    return undefined; // a protocol builtin: the proof server supplies it
   }
 }
 
