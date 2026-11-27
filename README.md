@@ -29,8 +29,9 @@ proof.
 
 | | |
 |---|---|
-| Preprod contract | _pending: deploy in progress, see `PROGRESS.md` G4_ |
-| A real pass transaction | _pending_ |
+| Preprod contract | `df8884a5f8144d22de2b1f7c964982e3228c7b5d4e6dca4ef5faa06525844d47` (block 3594974) |
+| A real pass on Preprod | `provePass` tx id `00e3f2702c2ce326fcf3f436cb753cffa3c9b8b14464fdaa8c102cf15595c68d8e` (block 3595001; proof 70.7 s) |
+| Check it yourself | open `/verify?net=preprod&session=91548cb849f7e804d11fb4ac7cd0e9099c801c1aeb0fc653a6999be7950e008a` in the app: no wallet needed |
 | Video | _pending_ |
 | Deck | _pending_ |
 
