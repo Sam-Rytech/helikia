@@ -29,7 +29,8 @@
     "test:issuer": "vitest run issuer/",
     "admin": "vite-node scripts/admin.ts --",
     "pass": "vite-node scripts/pass.ts --",
-    "sponsor:dust": "vite-node scripts/sponsor-dust.ts --"
+    "sponsor:dust": "vite-node scripts/sponsor-dust.ts --",
+    "proof:relay": "vite-node scripts/proof-relay.ts"
   },
   "dependencies": {
     "@midnight-ntwrk/midnight-js-contracts": "5.0.1",
