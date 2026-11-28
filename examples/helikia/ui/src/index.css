@@ -126,9 +126,9 @@ body {
 .redact-bar {
   position: absolute;
   left: 0;
-  top: 2px;
-  height: calc(100% - 4px);
-  width: min(100%, 220px);
+  top: 1px;
+  height: 24px;
+  width: min(100%, 200px);
   border-radius: 3px;
   background: var(--redact);
   transform: scaleX(0);
