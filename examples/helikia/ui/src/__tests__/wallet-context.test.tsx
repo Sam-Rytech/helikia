@@ -144,7 +144,7 @@ describe("WalletContext", () => {
 
     await userEvent.click(screen.getByText("connect"));
     await vi.waitFor(() => expect(screen.getByTestId("status")).toHaveTextContent("connected"));
-    expect(a.connect).toHaveBeenCalledWith("preprod") // Helikia: the app's network (a Preprod deployment is recorded);
+    expect(a.connect).toHaveBeenCalledWith("preprod"); // Helikia: the app's network (a Preprod deployment is recorded)
     expect(b.connect).not.toHaveBeenCalled();
   });
 
