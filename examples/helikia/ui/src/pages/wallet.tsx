@@ -14,6 +14,7 @@ import { errorMessage } from "@/lib/errors";
 import {
   DEMO_SITE_LABEL,
   DEMO_SITE_NAME,
+  NET_LABEL,
   type Net,
   chainNow,
   epochOf,
@@ -36,6 +37,7 @@ import {
 import { createInitialPrivateState } from "@/midnight/contract";
 import type { HelikiaProviders } from "@/midnight/providers";
 import { useMidnightProviders } from "@/providers/midnight-providers";
+import { DEFAULT_RELAY_URL } from "@/midnight/providers";
 import { navigate } from "@/lib/router";
 
 type Phase = "idle" | "checking" | "proving" | "submitting" | "done" | "failed";
@@ -89,13 +91,32 @@ function explain(err: unknown): string {
 
 export function WalletPage({ net }: { net: Net }) {
   const { status, networkId } = useWallet();
-  const { providers, error: providersError } = useMidnightProviders();
+  const { providers, error: providersError, proving } = useMidnightProviders();
   const dust = useDustBalance();
 
   const params = useMemo(() => new URLSearchParams(window.location.search), []);
   const siteHex = params.get("site");
   const sessionHex = params.get("session");
   const walletNet = (networkId as Net | null) ?? net;
+  // The network the shop is on (it sends ?net=). A wallet on another network
+  // would prove against the wrong chain.
+  const shopNet = params.get("net") as Net | null;
+  const wrongNetwork = status === "connected" && shopNet !== null && networkId !== null && networkId !== shopNet;
+
+  // With the proof relay selected, check it answers before the holder clicks.
+  const relayUrl = (proving.relayUrl || DEFAULT_RELAY_URL).replace(/\/+$/, "");
+  const [relayUp, setRelayUp] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (proving.mode !== "relay") return setRelayUp(null);
+    let stop = false;
+    fetch(`${relayUrl}/health`, { signal: AbortSignal.timeout(4000) })
+      .then((r) => !stop && setRelayUp(r.ok))
+      .catch(() => !stop && setRelayUp(false));
+    return () => {
+      stop = true;
+    };
+  }, [proving.mode, relayUrl]);
+  const [dragging, setDragging] = useState(false);
   const address = params.get("contract") || initialContract(walletNet);
 
   const [cred, setCred] = useState<ImportedCredential | null>(null);
@@ -245,9 +266,27 @@ export function WalletPage({ net }: { net: Net }) {
             }}
           />
         ) : (
-          <label className="flex cursor-pointer flex-col gap-2 rounded-lg border border-dashed border-border bg-card px-5 py-8 text-center hover:bg-secondary">
+          <label
+            className={
+              dragging
+                ? "flex cursor-pointer flex-col gap-2 rounded-lg border-2 border-dashed border-pass bg-pass-soft px-5 py-8 text-center"
+                : "flex cursor-pointer flex-col gap-2 rounded-lg border border-dashed border-border bg-card px-5 py-8 text-center hover:bg-secondary"
+            }
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragging(false);
+              void onFile(e.dataTransfer.files?.[0]);
+            }}
+          >
             <span className="font-semibold">Import a test credential</span>
-            <span className="text-sm text-muted-foreground">Choose a creds/*.json file. It isn't uploaded anywhere.</span>
+            <span className="text-sm text-muted-foreground">
+              Drop a creds/*.json file here, or click to choose one. It isn’t uploaded anywhere.
+            </span>
             <input
               type="file"
               accept="application/json,.json"
@@ -271,13 +310,27 @@ export function WalletPage({ net }: { net: Net }) {
           {phase === "idle" || phase === "failed" ? (
             <div>
               <Button
-                disabled={!cred || !cred.over18 || !providers || !address}
+                disabled={!cred || !cred.over18 || !providers || !address || wrongNetwork || relayUp === false}
                 onClick={() => void prove()}
               >
                 Prove I'm 18 or over
               </Button>
               {!cred && <p className="mt-2 text-sm text-muted-foreground">Import a credential first.</p>}
               {cred && !providers && <p className="mt-2 text-sm text-muted-foreground">Connect your wallet first.</p>}
+              {wrongNetwork && (
+                <p className="mt-2 text-sm text-destructive">
+                  Your wallet is on {NET_LABEL[networkId as Net] ?? networkId}, but this shop is on{" "}
+                  {NET_LABEL[shopNet]}. Switch your wallet’s network (and the picker above) to {NET_LABEL[shopNet]}, then
+                  connect again.
+                </p>
+              )}
+              {relayUp === false && (
+                <p className="mt-2 text-sm text-destructive">
+                  The proof relay isn’t answering at <span className="font-mono">{relayUrl}</span>. Start it next to a
+                  proof server (<span className="font-mono">npm run proof:relay</span>), or pick another option under
+                  Proof settings below.
+                </p>
+              )}
               {!address && (
                 <p className="mt-2 text-sm text-destructive">No Helikia contract is configured for this network.</p>
               )}

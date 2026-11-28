@@ -8,6 +8,9 @@ function truncateAddress(address: string): string {
   return `${address.slice(0, 8)}...${address.slice(-8)}`;
 }
 
+/** What people call each network (the connector needs the id). */
+const NETWORK_LABEL: Record<string, string> = { undeployed: "Local", preview: "Preview", preprod: "Preprod" };
+
 export function WalletWidget() {
   const {
     status,
@@ -79,7 +82,7 @@ export function WalletWidget() {
         >
           {NETWORK_IDS.map((id) => (
             <option key={id} value={id}>
-              {id}
+              {NETWORK_LABEL[id] ?? id}
             </option>
           ))}
         </select>
