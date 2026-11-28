@@ -36,6 +36,10 @@ proof.
 | Video | _pending_ |
 | Deck | _pending_ |
 
+| Wallet | Shop, after the pass | Public checker (Preprod) |
+|---|---|---|
+| ![Wallet page: credential with every field redacted except Over 18: Yes](docs/screenshots/1-wallet.jpg) | ![Shop: Age verified, checkout unlocked](docs/screenshots/2-shop-verified.jpg) | ![Checker: this session passed the 18+ check](docs/screenshots/3-checker-preprod.jpg) |
+
 The browser app has three pages (`examples/helikia/ui`):
 
 - **`/shop`** — Vinoteca, a demo wine shop. Checkout is locked until a pass for this
