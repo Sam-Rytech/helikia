@@ -41,7 +41,7 @@ export function Mark({ className = "h-6 w-6" }: { className?: string }) {
   );
 }
 
-function usePasses(net: Net, contract: string): string | null {
+export function usePasses(net: Net, contract: string): string | null {
   const [n, setN] = useState<string | null>(null);
   useEffect(() => {
     if (!contract) return;
@@ -56,10 +56,9 @@ function usePasses(net: Net, contract: string): string | null {
   return n;
 }
 
-export function Hero({ net, contract }: { net: Net; contract: string }) {
+export function Hero({ passes }: { passes: string | null }) {
   const root = useRef<HTMLElement>(null);
   const film = useRef<HTMLVideoElement>(null);
-  const passes = usePasses(net, contract);
 
   useGSAP(
     () => {

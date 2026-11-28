@@ -91,8 +91,9 @@ export function App() {
             </main>
           )}
 
+          {route !== "home" && (
           <footer className="border-t border-border">
-            <div className={`mx-auto flex ${route === "home" ? "max-w-6xl sm:px-6" : "max-w-3xl"} flex-wrap items-center justify-between gap-3 px-4 py-4 text-sm text-muted-foreground`}>
+            <div className={`mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-sm text-muted-foreground`}>
               <p>Test credentials only. Built on Midnight.</p>
               {route !== "wallet" && (
                 <label className="flex items-center gap-2">
@@ -116,6 +117,7 @@ export function App() {
               )}
             </div>
           </footer>
+          )}
         </div>
       </MidnightProvidersProvider>
     </WalletProvider>
