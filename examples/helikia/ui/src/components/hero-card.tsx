@@ -7,7 +7,7 @@ const FIELDS = [
   { label: "Name", value: "Amara Okafor" },
   { label: "Birth date", value: "14 March 2001" },
   { label: "Document", value: "TEST-DL-0417-2209" },
-  { label: "Issued by", value: "Test licensing authority" },
+  { label: "Issued by", value: "Test authority" },
 ];
 
 export function HeroCard({ redacted }: { redacted: number }) {
