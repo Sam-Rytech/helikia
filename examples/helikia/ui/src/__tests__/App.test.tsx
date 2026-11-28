@@ -9,10 +9,10 @@ describe("App", () => {
 
   it("opens on the landing page with the headline and the way into the demo", () => {
     render(<App />);
-    expect(screen.getByText("Keep everything else.")).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Try the demo shop" }).length).toBeGreaterThan(0);
+    expect(screen.getByRole("heading", { level: 1, name: "Prove your age, only your age." })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "try the demo" })).toHaveAttribute("href", "/shop");
+    expect(screen.getByText("id photos stored")).toBeInTheDocument();
     expect(screen.getByText("How a pass works")).toBeInTheDocument();
-    expect(screen.getByLabelText("A mobile driving licence")).toBeInTheDocument();
   });
 
   it("opens the shop with checkout locked, and no wallet needed", () => {

@@ -40,12 +40,12 @@ export function App() {
     <WalletProvider>
       <MidnightProvidersProvider>
         <div className="min-h-screen bg-background text-foreground">
+          {route !== "home" && (
           <header className="border-b border-border">
-            <div className={`mx-auto flex ${route === "home" ? "max-w-6xl sm:px-6" : "max-w-3xl"} flex-wrap items-end justify-between gap-x-6 gap-y-3 px-4 pt-5`}>
+            <div className={`mx-auto flex max-w-3xl flex-wrap items-end justify-between gap-x-6 gap-y-3 px-4 pt-5`}>
               <a
                 href="/"
                 className="pb-3"
-                aria-current={route === "home" ? "page" : undefined}
                 onClick={(e) => {
                   e.preventDefault();
                   navigate("/");
@@ -76,6 +76,7 @@ export function App() {
               </nav>
             </div>
           </header>
+          )}
 
           {route === "home" ? (
             <main>

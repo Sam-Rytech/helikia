@@ -2,98 +2,12 @@
 // hides its fields one by one until only "Over 18: Yes" is left, which is all
 // a shop learns. Below: live numbers read from Preprod, how a pass works with
 // the real screens, and today's ID upload next to Helikia.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { HeroCard } from "@/components/hero-card";
+import { Hero } from "@/components/landing/hero";
+import { startScroll } from "@/lib/scroll-engine";
 import { type Net, NET_LABEL, indexerFor, readPublicLedger, shortHex } from "@/lib/helikia-public";
 import { navigate } from "@/lib/router";
-
-const FIELD_COUNT = 4;
-
-const prefersReducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-
-/** True while the media query matches. */
-function useMedia(query: string): boolean {
-  const [on, setOn] = useState(() => window.matchMedia?.(query).matches ?? false);
-  useEffect(() => {
-    const mq = window.matchMedia?.(query);
-    if (!mq) return;
-    const change = () => setOn(mq.matches);
-    mq.addEventListener("change", change);
-    return () => mq.removeEventListener("change", change);
-  }, [query]);
-  return on;
-}
-
-/**
- * Narrow screens: the hero is taller than the screen, so it can't stay pinned.
- * Instead the card hides its fields one by one by itself once it is in view.
- */
-function useAutoRedact(ref: React.RefObject<HTMLElement | null>, enabled: boolean, total: number): number {
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    if (!enabled) return;
-    if (prefersReducedMotion()) {
-      setN(total);
-      return;
-    }
-    const el = ref.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    let timer = 0;
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry?.isIntersecting || timer) return;
-        timer = window.setInterval(() => {
-          setN((k) => {
-            if (k + 1 >= total) window.clearInterval(timer);
-            return Math.min(total, k + 1);
-          });
-        }, 650);
-        io.disconnect();
-      },
-      { threshold: 0.6 },
-    );
-    io.observe(el);
-    return () => {
-      io.disconnect();
-      if (timer) window.clearInterval(timer);
-    };
-  }, [ref, enabled, total]);
-  return n;
-}
-
-/** 0..1: how far the visitor has scrolled through the hero's sticky track. */
-function useTrackProgress(ref: React.RefObject<HTMLElement | null>, enabled: boolean): number {
-  const [p, setP] = useState(0);
-  useEffect(() => {
-    if (!enabled) return;
-    if (prefersReducedMotion()) {
-      setP(1);
-      return;
-    }
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const el = ref.current;
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      const span = Math.max(1, r.height - window.innerHeight);
-      setP(Math.min(1, Math.max(0, -r.top / span)));
-    };
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      if (frame) cancelAnimationFrame(frame);
-    };
-  }, [ref, enabled]);
-  return p;
-}
 
 function Link({ to, children, className }: { to: string; children: React.ReactNode; className?: string }) {
   return (
@@ -212,49 +126,11 @@ const STEPS = [
 ];
 
 export function HomePage({ net, contract }: { net: Net; contract: string }) {
-  const track = useRef<HTMLElement | null>(null);
-  const cardBox = useRef<HTMLDivElement | null>(null);
-  const wide = useMedia("(min-width: 1024px)");
-  const progress = useTrackProgress(track, wide);
-  const auto = useAutoRedact(cardBox, !wide, FIELD_COUNT);
-  // Wide: the first sliver of scroll hides nothing; the fields go one by one after it.
-  const redacted = wide ? Math.min(FIELD_COUNT, Math.floor(Math.max(0, progress - 0.08) / 0.18)) : auto;
+  useEffect(() => startScroll(), []);
 
   return (
     <div className="flex flex-col">
-      {/* Hero: a tall track with the headline and card pinned while the fields redact. */}
-      <section ref={track} className={wide ? "relative h-[220vh]" : "relative"}>
-        <div className={wide ? "sticky top-0 flex min-h-screen items-center" : "flex items-center"}>
-          <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[1.05fr_1fr]">
-            <div className="flex flex-col gap-6">
-              <p className="text-sm font-semibold text-pass">Private age checks on Midnight</p>
-              <h1 className="text-5xl font-extrabold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
-                Prove you’re 18.
-                <br />
-                <span className="text-pass">Keep everything else.</span>
-              </h1>
-              <p className="max-w-xl text-lg text-muted-foreground">
-                Helikia checks the signed mobile ID already on your phone inside a zero-knowledge proof. The website
-                learns one fact, yes or no, and never holds an ID photo that could leak.
-              </p>
-              <div className="flex flex-wrap items-center gap-4">
-                <Button size="lg" onClick={() => navigate("/shop")}>
-                  Try the demo shop
-                </Button>
-                <Link to="/verify" className="text-sm font-medium underline underline-offset-4">
-                  Check a real pass
-                </Link>
-              </div>
-              <p className="text-xs text-muted-foreground" aria-hidden={redacted >= FIELD_COUNT}>
-                {redacted >= FIELD_COUNT ? " " : wide ? "Scroll to see what a shop learns" : "Watch what a shop learns"}
-              </p>
-            </div>
-            <div ref={cardBox} className="flex justify-center lg:justify-end">
-              <HeroCard redacted={redacted} />
-            </div>
-          </div>
-        </div>
-      </section>
+      <Hero net={net} contract={contract} />
 
       <LiveStrip net={net} contract={contract} />
 
@@ -279,7 +155,7 @@ export function HomePage({ net, contract }: { net: Net; contract: string }) {
       </section>
 
       {/* How a pass works */}
-      <section className="border-t border-border bg-secondary">
+      <section id="how" className="border-t border-border bg-secondary">
         <div className="mx-auto flex max-w-6xl flex-col gap-12 px-4 py-20 sm:px-6">
           <div className="flex flex-col gap-3">
             <p className="text-sm font-semibold text-pass">How a pass works</p>
