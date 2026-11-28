@@ -5,7 +5,7 @@
 //   /verify  the public checker (no wallet: reads public state)
 // Ejected from the new:ui template (it gates everything behind a wallet);
 // the wallet and provider plumbing below is still the template's.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { WalletProvider } from "@/providers/wallet-context";
 import { MidnightProvidersProvider } from "@/providers/midnight-providers";
 import { NETS, NET_LABEL, type Net, initialContract, initialNet, rememberNet } from "@/lib/helikia-public";
@@ -21,8 +21,18 @@ const TABS: { route: Route; label: string }[] = [
   { route: "verify", label: "Checker" },
 ];
 
+const TITLES: Record<Route, string> = {
+  home: "Helikia: prove you’re 18+ without showing your ID",
+  shop: "Shop · Helikia",
+  wallet: "Wallet · Helikia",
+  verify: "Check a pass · Helikia",
+};
+
 export function App() {
   const route = useRoute();
+  useEffect(() => {
+    document.title = TITLES[route];
+  }, [route]);
   const [net, setNet] = useState<Net>(initialNet);
   const contract = initialContract(net);
 
