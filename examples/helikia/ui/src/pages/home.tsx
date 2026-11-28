@@ -133,8 +133,8 @@ const STEPS = [
     n: "01",
     title: "The shop asks",
     body: "Checkout stays locked. The shop sends you to your Helikia wallet with its site id and a one-time session.",
-    img: "/landing/shop.jpg",
-    alt: "The demo wine shop",
+    img: "/landing/shop-locked.jpg",
+    alt: "The demo wine shop with checkout locked and a Verify age with Helikia button",
   },
   {
     n: "02",
