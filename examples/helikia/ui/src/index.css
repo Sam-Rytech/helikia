@@ -1,5 +1,84 @@
 @import "tailwindcss";
 
+/* ---------------------------------------------------------------------------
+   Helikia design system: the gold colourway.
+   Six swatches + one derived ground (Night). Every colour on the site comes
+   from this block. Contrast checked (WCAG): cream on Night 18.0:1, bright gold
+   on Night 14.1:1, gold on Night 6.0:1, umber on cream 14.7:1, ochre on cream
+   6.2:1. Ochre is never text on a dark ground (2.9:1).
+   --------------------------------------------------------------------------- */
+:root {
+  --night: #0b0800;   /* derived: the darkest swatch, deepened into a ground */
+  --umber: #2b1d00;   /* raised panels on dark; text on paper */
+  --bronze: #4a3200;  /* borders, hover surfaces, the licence body */
+  --ochre: #7a5200;   /* hairlines and inactive parts only */
+  --gold: #b78400;    /* drawn lines, seal ring, secondary labels on dark */
+  --bright: #f5d76a;  /* THE accent: CTA, seal, status dot, focus */
+  --cream: #fff3c2;   /* text on dark; the paper ground */
+
+  /* Roles, read by every component (dark is the default world). */
+  --background: var(--night);
+  --foreground: var(--cream);
+  --card: var(--umber);
+  --card-foreground: var(--cream);
+  --popover: var(--umber);
+  --popover-foreground: var(--cream);
+  --primary: var(--bright);
+  --primary-foreground: var(--night);
+  --secondary: var(--umber);
+  --secondary-foreground: var(--cream);
+  --muted: var(--umber);
+  --muted-foreground: rgb(255 243 194 / 0.62);
+  --accent: var(--bronze);
+  --accent-foreground: var(--cream);
+  --destructive: #ff8a6b;
+  --destructive-foreground: #ff8a6b;
+  --border: var(--bronze);
+  --input: var(--bronze);
+  --ring: var(--bright);
+  --radius: 14px;
+
+  --pass: var(--bright);
+  --pass-soft: var(--umber);
+  --redact: #050400;
+
+  /* Motion (house curves). */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-swap: cubic-bezier(0.65, 0, 0.35, 1);
+  --nav-link-dur: 260ms;
+  --nav-link-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --cta-dur: 300ms;
+  --cta-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* The paper world (shop, checker): the same family, inverted. */
+.paper {
+  --background: var(--cream);
+  --foreground: var(--umber);
+  --card: var(--cream);
+  --card-foreground: var(--umber);
+  --popover: var(--cream);
+  --popover-foreground: var(--umber);
+  --primary: var(--umber);
+  --primary-foreground: var(--cream);
+  --secondary: rgb(122 82 0 / 0.08);
+  --secondary-foreground: var(--umber);
+  --muted: rgb(122 82 0 / 0.08);
+  --muted-foreground: var(--ochre);
+  --accent: rgb(122 82 0 / 0.12);
+  --accent-foreground: var(--umber);
+  --destructive: #a3261a;
+  --destructive-foreground: #a3261a;
+  --border: rgb(122 82 0 / 0.35);
+  --input: rgb(122 82 0 / 0.45);
+  --ring: var(--gold);
+  --pass: var(--ochre);
+  --pass-soft: rgb(183 132 0 / 0.14);
+  background: var(--background);
+  color: var(--foreground);
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -20,141 +99,124 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 4px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 8px);
   --color-pass: var(--pass);
   --color-pass-soft: var(--pass-soft);
-  --color-wine: var(--wine);
-  --color-wine-soft: var(--wine-soft);
   --color-redact: var(--redact);
-  --font-sans: "Public Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --color-night: var(--night);
+  --color-umber: var(--umber);
+  --color-bronze: var(--bronze);
+  --color-ochre: var(--ochre);
+  --color-gold: var(--gold);
+  --color-bright: var(--bright);
+  --color-cream: var(--cream);
+  --font-sans: "Inter Tight", system-ui, -apple-system, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
-:root {
-  /* Helikia palette: plain, light, official-document feel. */
-  --background: #fcfcfa;
-  --foreground: #1d2422;
-  --card: #ffffff;
-  --card-foreground: #1d2422;
-  --popover: #ffffff;
-  --popover-foreground: #1d2422;
-  --primary: #1d2422;
-  --primary-foreground: #fcfcfa;
-  --secondary: #eef1ef;
-  --secondary-foreground: #1d2422;
-  --muted: #eef1ef;
-  --muted-foreground: #5f6b67;
-  --accent: #eef1ef;
-  --accent-foreground: #1d2422;
-  --destructive: #a3242b;
-  --destructive-foreground: #a3242b;
-  --border: #dce1de;
-  --input: #dce1de;
-  --ring: #1e7a4c;
-  --radius: 0.375rem;
-  /* Use-case colors */
-  --pass: #1e7a4c;
-  --pass-soft: #e5f2ea;
-  --wine: #6e1f35;
-  --wine-soft: #f4e9ec;
-  --redact: #2b3330;
+/* Ground first, so nothing flashes before it paints. overflow-x: clip
+   (not hidden) stops sideways scroll without breaking position: sticky. */
+html,
+body {
+  background: var(--night);
+  color: var(--cream);
+  overflow-x: clip;
 }
-
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.145 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.145 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.985 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.396 0.141 25.723);
-  --destructive-foreground: oklch(0.637 0.237 25.331);
-  --border: oklch(0.269 0 0);
-  --input: oklch(0.269 0 0);
-  --ring: oklch(0.439 0 0);
-}
-
-@layer base {
-  * {
-    @apply border-border;
-  }
-  body {
-    @apply bg-background text-foreground;
-  }
-}
-
 body {
   font-family: var(--font-sans);
-  font-feature-settings: "tnum" 0;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  letter-spacing: -0.01em;
+}
+::selection {
+  background: var(--bright);
+  color: var(--night);
 }
 :focus-visible {
   outline: 2px solid var(--ring);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
-}
-/* The one orchestrated moment: the shop's checkout unlocking. */
-@keyframes unlock {
-  from { clip-path: inset(0 100% 0 0); }
-  to { clip-path: inset(0 0 0 0); }
-}
-.unlock-reveal { animation: unlock 600ms cubic-bezier(.2,.7,.2,1) both; }
 
-/* ---- Landing page ---- */
-/* The hero card: a slight tilt and a soft, layered shadow so it reads as an object. */
-.hero-card {
-  transform: perspective(1400px) rotateY(-9deg) rotateX(4deg);
-  box-shadow:
-    0 1px 0 rgba(29, 36, 34, 0.06),
-    0 24px 48px -20px rgba(29, 36, 34, 0.28),
-    0 60px 120px -40px rgba(30, 122, 76, 0.25);
+/* Lenis */
+html.lenis,
+html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: hidden; }
+
+/* ---- Type ---- */
+.serif {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
 }
-/* Redaction bars slide over a field from the left. */
-.redact-bar {
+.hud {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* ---- Hero (adapted from the brief: oversized lowercase words, corner stats) ---- */
+.display-word {
+  font-size: clamp(84px, 15vw, 280px);
+  font-weight: 500;
+  line-height: 0.82;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+  user-select: none;
+}
+/* The film, graded into the colourway (a filter on the video, not an overlay). */
+.hero-film {
+  filter: sepia(1) saturate(2.4) hue-rotate(-8deg) brightness(0.95) contrast(1.08);
+}
+.nav-link {
+  position: relative;
+  opacity: 0.9;
+  transition: opacity var(--nav-link-dur) var(--nav-link-ease);
+}
+.nav-link::after {
+  content: "";
   position: absolute;
   left: 0;
-  top: 1px;
-  height: 24px;
-  width: min(100%, 200px);
-  border-radius: 3px;
-  background: var(--redact);
+  bottom: -3px;
+  width: 100%;
+  height: 1px;
+  background: currentColor;
   transform: scaleX(0);
-  transform-origin: left center;
-  transition: transform 420ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  transform-origin: right center;
+  transition: transform var(--nav-link-dur) var(--nav-link-ease);
 }
-.redact-bar[data-on="1"] { transform: scaleX(1); }
-/* The one line a site learns: muted until every other field is hidden. */
-.over18 {
-  display: flex;
-  flex-direction: column;
-  border-radius: 12px;
-  border: 2px solid var(--border);
-  background: var(--secondary);
-  color: var(--muted-foreground);
-  padding: 16px 22px;
-  transition: border-color 400ms, background-color 400ms, color 400ms, box-shadow 400ms;
+.nav-link:hover { opacity: 1; }
+.nav-link:hover::after { transform: scaleX(1); transform-origin: left center; }
+.cta-pill {
+  transition:
+    background-color var(--cta-dur) var(--cta-ease),
+    color var(--cta-dur) var(--cta-ease),
+    transform var(--cta-dur) var(--cta-ease);
 }
-.over18[data-lit="1"] {
-  border-color: var(--pass);
-  background: var(--pass-soft);
-  color: var(--pass);
-  box-shadow: 0 0 0 6px rgba(30, 122, 76, 0.12);
+.cta-pill:hover { background-color: var(--cream); transform: scale(1.03); }
+.cta-pill:active { transform: scale(0.98); }
+
+/* Reveals stay visible without JS: hidden only once <html> has .js. */
+.js .reveal { opacity: 0; transform: translate3d(0, 24px, 0); }
+.reveal.is-in {
+  opacity: 1;
+  transform: none;
+  transition: opacity 800ms var(--ease-out), transform 800ms var(--ease-out);
 }
 
-/* On narrow screens the card sits flat: a tilt there only costs width. */
-@media (max-width: 640px) {
-  .hero-card { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .nav-link, .nav-link::after, .cta-pill { transition: none; }
+  .js .reveal { opacity: 1; transform: none; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+@media (hover: none) {
+  .cta-pill:hover { transform: none; }
 }
