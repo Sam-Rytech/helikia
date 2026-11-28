@@ -112,3 +112,49 @@ body {
   to { clip-path: inset(0 0 0 0); }
 }
 .unlock-reveal { animation: unlock 600ms cubic-bezier(.2,.7,.2,1) both; }
+
+/* ---- Landing page ---- */
+/* The hero card: a slight tilt and a soft, layered shadow so it reads as an object. */
+.hero-card {
+  transform: perspective(1400px) rotateY(-9deg) rotateX(4deg);
+  box-shadow:
+    0 1px 0 rgba(29, 36, 34, 0.06),
+    0 24px 48px -20px rgba(29, 36, 34, 0.28),
+    0 60px 120px -40px rgba(30, 122, 76, 0.25);
+}
+/* Redaction bars slide over a field from the left. */
+.redact-bar {
+  position: absolute;
+  left: 0;
+  top: 2px;
+  height: calc(100% - 4px);
+  width: min(100%, 220px);
+  border-radius: 3px;
+  background: var(--redact);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 420ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.redact-bar[data-on="1"] { transform: scaleX(1); }
+/* The one line a site learns: muted until every other field is hidden. */
+.over18 {
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  border: 2px solid var(--border);
+  background: var(--secondary);
+  color: var(--muted-foreground);
+  padding: 16px 22px;
+  transition: border-color 400ms, background-color 400ms, color 400ms, box-shadow 400ms;
+}
+.over18[data-lit="1"] {
+  border-color: var(--pass);
+  background: var(--pass-soft);
+  color: var(--pass);
+  box-shadow: 0 0 0 6px rgba(30, 122, 76, 0.12);
+}
+
+/* On narrow screens the card sits flat: a tilt there only costs width. */
+@media (max-width: 640px) {
+  .hero-card { transform: none; }
+}

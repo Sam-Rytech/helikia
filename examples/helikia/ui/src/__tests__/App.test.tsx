@@ -7,7 +7,16 @@ import { App } from "../App";
 describe("App", () => {
   beforeEach(() => window.history.replaceState(null, "", "/"));
 
-  it("opens on the shop with checkout locked, and no wallet needed", () => {
+  it("opens on the landing page with the headline and the way into the demo", () => {
+    render(<App />);
+    expect(screen.getByText("Keep everything else.")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Try the demo shop" }).length).toBeGreaterThan(0);
+    expect(screen.getByText("How a pass works")).toBeInTheDocument();
+    expect(screen.getByLabelText("A mobile driving licence")).toBeInTheDocument();
+  });
+
+  it("opens the shop with checkout locked, and no wallet needed", () => {
+    window.history.replaceState(null, "", "/shop");
     render(<App />);
     expect(screen.getByText("Helikia")).toBeInTheDocument();
     expect(screen.getByText("Checkout is locked")).toBeInTheDocument();
