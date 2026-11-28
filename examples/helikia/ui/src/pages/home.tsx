@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Hero } from "@/components/landing/hero";
+import { RedactionStage } from "@/components/landing/redaction-stage";
 import { startScroll } from "@/lib/scroll-engine";
 import { type Net, NET_LABEL, indexerFor, readPublicLedger, shortHex } from "@/lib/helikia-public";
 import { navigate } from "@/lib/router";
@@ -131,6 +132,7 @@ export function HomePage({ net, contract }: { net: Net; contract: string }) {
   return (
     <div className="flex flex-col">
       <Hero net={net} contract={contract} />
+      <RedactionStage />
 
       <LiveStrip net={net} contract={contract} />
 
@@ -155,7 +157,7 @@ export function HomePage({ net, contract }: { net: Net; contract: string }) {
       </section>
 
       {/* How a pass works */}
-      <section id="how" className="border-t border-border bg-secondary">
+      <section className="border-t border-border bg-secondary">
         <div className="mx-auto flex max-w-6xl flex-col gap-12 px-4 py-20 sm:px-6">
           <div className="flex flex-col gap-3">
             <p className="text-sm font-semibold text-pass">How a pass works</p>
