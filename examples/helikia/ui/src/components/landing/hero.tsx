@@ -85,7 +85,7 @@ export function Hero({ passes }: { passes: string | null }) {
       <span className="block text-[clamp(28px,3.4vw,52px)] font-medium leading-none tracking-[-0.03em] tabular text-cream">
         {value}
       </span>
-      <span className="hud mt-2 block text-cream/70">{label}</span>
+      <span className="hud mt-2 block text-cream/80 [text-shadow:0_1px_10px_rgba(11,8,0,0.9)]">{label}</span>
     </>
   );
 
@@ -136,7 +136,7 @@ export function Hero({ passes }: { passes: string | null }) {
         </span>
       </div>
 
-      <p className="hero-fade absolute left-[3vw] top-[47vh] max-w-[44vw] text-[15px] leading-snug text-cream/85 sm:max-w-[300px] sm:text-base">
+      <p className="hero-fade absolute left-[3vw] top-[47vh] [text-shadow:0_1px_14px_rgba(11,8,0,0.9)] max-w-[44vw] text-[15px] leading-snug text-cream/85 sm:max-w-[300px] sm:text-base">
         {hero.lede}
       </p>
 
