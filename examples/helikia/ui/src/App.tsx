@@ -1,4 +1,5 @@
-// Helikia's browser app: one build, three routes.
+// Helikia's browser app: one build, four routes.
+//   /        the landing page (live numbers from the contract, how it works)
 //   /shop    the demo merchant (no wallet: reads public state)
 //   /wallet  the holder (connects a Midnight wallet, proves provePass)
 //   /verify  the public checker (no wallet: reads public state)
@@ -9,6 +10,7 @@ import { WalletProvider } from "@/providers/wallet-context";
 import { MidnightProvidersProvider } from "@/providers/midnight-providers";
 import { NETS, NET_LABEL, type Net, initialContract, initialNet, rememberNet } from "@/lib/helikia-public";
 import { type Route, navigate, useRoute } from "@/lib/router";
+import { HomePage } from "@/pages/home";
 import { ShopPage } from "@/pages/shop";
 import { WalletPage } from "@/pages/wallet";
 import { VerifyPage } from "@/pages/verify";
@@ -29,11 +31,19 @@ export function App() {
       <MidnightProvidersProvider>
         <div className="min-h-screen bg-background text-foreground">
           <header className="border-b border-border">
-            <div className="mx-auto flex max-w-3xl flex-wrap items-end justify-between gap-x-6 gap-y-3 px-4 pt-5">
-              <div className="pb-3">
+            <div className={`mx-auto flex ${route === "home" ? "max-w-6xl sm:px-6" : "max-w-3xl"} flex-wrap items-end justify-between gap-x-6 gap-y-3 px-4 pt-5`}>
+              <a
+                href="/"
+                className="pb-3"
+                aria-current={route === "home" ? "page" : undefined}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate("/");
+                }}
+              >
                 <p className="text-xl font-extrabold tracking-tight">Helikia</p>
                 <p className="text-sm text-muted-foreground">Prove you're 18 or over without showing your ID</p>
-              </div>
+              </a>
               <nav aria-label="Pages" className="flex gap-1">
                 {TABS.map((t) => (
                   <a
@@ -57,15 +67,21 @@ export function App() {
             </div>
           </header>
 
-          <main className="mx-auto flex max-w-3xl flex-col gap-10 px-4 py-8">
-            {route === "shop" && <ShopPage key={`${net}:${contract}`} net={net} contract={contract} />}
-            {route === "wallet" && <WalletPage net={net} />}
-            {route === "verify" && <VerifyPage net={net} contract={contract} />}
-            <PrivacyTable />
-          </main>
+          {route === "home" ? (
+            <main>
+              <HomePage net={net} contract={contract} />
+            </main>
+          ) : (
+            <main className="mx-auto flex max-w-3xl flex-col gap-10 px-4 py-8">
+              {route === "shop" && <ShopPage key={`${net}:${contract}`} net={net} contract={contract} />}
+              {route === "wallet" && <WalletPage net={net} />}
+              {route === "verify" && <VerifyPage net={net} contract={contract} />}
+              <PrivacyTable />
+            </main>
+          )}
 
           <footer className="border-t border-border">
-            <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-sm text-muted-foreground">
+            <div className={`mx-auto flex ${route === "home" ? "max-w-6xl sm:px-6" : "max-w-3xl"} flex-wrap items-center justify-between gap-3 px-4 py-4 text-sm text-muted-foreground`}>
               <p>Test credentials only. Built on Midnight.</p>
               {route !== "wallet" && (
                 <label className="flex items-center gap-2">
