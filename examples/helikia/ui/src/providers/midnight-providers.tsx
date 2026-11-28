@@ -54,14 +54,23 @@ const MidnightProvidersContext =
 function initialProving(): ProvingOptions {
   try {
     const saved = JSON.parse(storage.get(PROVING_KEY) ?? "null") as Partial<ProvingOptions> | null;
-    const mode: ProvingMode = saved?.mode === "local" || saved?.mode === "relay" ? saved.mode : "wallet";
+    // Default: the proof relay, which proves a provePass in about a minute from
+    // anywhere. The hosted demo has no relay (and doesn't prove), so it keeps
+    // the template's wallet default there.
+    const fallback: ProvingMode = import.meta.env.VITE_HOSTED_DEMO ? "wallet" : "relay";
+    const mode: ProvingMode =
+      saved?.mode === "local" || saved?.mode === "relay" || saved?.mode === "wallet" ? saved.mode : fallback;
     return {
       mode,
       proofServerUrl: saved?.proofServerUrl || DEFAULT_PROOF_SERVER_URL,
       relayUrl: saved?.relayUrl || DEFAULT_RELAY_URL,
     };
   } catch {
-    return { mode: "wallet", proofServerUrl: DEFAULT_PROOF_SERVER_URL };
+    return {
+      mode: import.meta.env.VITE_HOSTED_DEMO ? "wallet" : "relay",
+      proofServerUrl: DEFAULT_PROOF_SERVER_URL,
+      relayUrl: DEFAULT_RELAY_URL,
+    };
   }
 }
 

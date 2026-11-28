@@ -8,6 +8,7 @@ import {
 import type { ConnectedAPI, InitialAPI } from "@midnight-ntwrk/dapp-connector-api";
 import { errorMessage } from "@/lib/errors";
 import { storage } from "@/lib/storage";
+import { initialNet } from "@/lib/helikia-public";
 
 const AUTOCONNECT_KEY = "helikia-ui:wallet-autoconnect";
 const NETWORK_KEY = "helikia-ui:network-id";
@@ -93,9 +94,18 @@ function preferredWalletKey(wallets: DetectedWallet[], saved: string | null): st
   return wallets[0]?.key ?? null;
 }
 
+/**
+ * The network to connect the wallet on: the one the shop sent the holder from
+ * (?net=), else the last one picked here, else the app's own network (Preprod
+ * when a Preprod deployment is recorded).
+ */
 function initialNetworkId(): NetworkId {
+  const fromUrl = new URLSearchParams(window.location.search).get("net");
+  if (NETWORK_IDS.includes(fromUrl as NetworkId)) return fromUrl as NetworkId;
   const saved = storage.get(NETWORK_KEY);
-  return NETWORK_IDS.includes(saved as NetworkId) ? (saved as NetworkId) : "undeployed";
+  if (NETWORK_IDS.includes(saved as NetworkId)) return saved as NetworkId;
+  const app = initialNet();
+  return NETWORK_IDS.includes(app as NetworkId) ? (app as NetworkId) : "preprod";
 }
 
 export function WalletProvider({ children }: { children: ReactNode }) {
