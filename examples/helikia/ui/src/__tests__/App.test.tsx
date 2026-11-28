@@ -12,7 +12,8 @@ describe("App", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Prove your age, only your age." })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "try the demo" })).toHaveAttribute("href", "/shop");
     expect(screen.getByText("id photos stored")).toBeInTheDocument();
-    expect(screen.getByText("How a pass works")).toBeInTheDocument();
+    expect(screen.getByText("how a pass travels")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "open a real pass" })).toHaveAttribute("href", expect.stringContaining("/verify?"));
   });
 
   it("opens the shop with checkout locked, and no wallet needed", () => {
