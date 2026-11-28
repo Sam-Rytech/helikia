@@ -57,7 +57,6 @@ export const redaction = {
     { label: "expires", value: "01.06.2033" },
   ],
   mrz: ["DLNGAOKAFOR<<AMARA<<<<<<<<<<<<<<", "TESTDL0417<2NGA0103149F3306011<<"],
-  sealRing: "verified on midnight · over eighteen · ",
   close: { before: "that’s all the shop", serif: "learns." },
 };
 

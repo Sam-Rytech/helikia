@@ -19,7 +19,7 @@ describe("App", () => {
   it("opens the shop with checkout locked, and no wallet needed", () => {
     window.history.replaceState(null, "", "/shop");
     render(<App />);
-    expect(screen.getByText("Helikia")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "helikia home" })).toBeInTheDocument();
     expect(screen.getByText("Checkout is locked")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Verify age with Helikia" })).toBeInTheDocument();
     expect(screen.getByText("What stayed on your device")).toBeInTheDocument();
@@ -28,7 +28,7 @@ describe("App", () => {
   it("shows the checker without a wallet", () => {
     window.history.replaceState(null, "", "/verify");
     render(<App />);
-    expect(screen.getByText("Check a pass")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Check a pass" })).toBeInTheDocument();
     expect(screen.getByLabelText("Contract address")).toBeInTheDocument();
   });
 

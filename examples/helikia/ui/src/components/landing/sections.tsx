@@ -228,7 +228,7 @@ export function Closing({ net, contract, passes }: { net: Net; contract: string;
           <p className="reveal mt-5 max-w-xl text-[15px] leading-relaxed text-cream/70 sm:text-base">{closing.body}</p>
         </div>
         <div className="reveal flex flex-wrap items-center gap-5">
-          <SiteLink href={closing.primary.href} className="cta-pill rounded-full bg-bright px-6 py-3.5 font-medium text-night">
+          <SiteLink href={closing.primary.href} className="cta-pill rounded-full bg-bright hover:bg-cream px-6 py-3.5 font-medium text-night">
             {closing.primary.label}
           </SiteLink>
           <SiteLink href={closing.secondary.href} className="nav-link font-medium">

@@ -117,7 +117,7 @@ export function Hero({ passes }: { passes: string | null }) {
         </nav>
         <SiteLink
           href={nav.cta.href}
-          className="cta-pill rounded-full bg-bright px-5 py-2.5 text-sm font-medium text-night"
+          className="cta-pill rounded-full bg-bright hover:bg-cream px-5 py-2.5 text-sm font-medium text-night"
         >
           {nav.cta.label}
         </SiteLink>
