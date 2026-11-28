@@ -3,6 +3,7 @@
 // strip scrambles to filler, and a gold "18+" seal stamps on. That seal is
 // all a shop learns. Sample data only: this person doesn't exist.
 import { useEffect, useRef, useState } from "react";
+import { Seal } from "@/components/seal";
 import { redaction } from "@/content";
 import { drive } from "@/lib/scroll-engine";
 import { clamp, easeOutCubic, range, smoothstep } from "@/lib/scroll-math";
@@ -162,20 +163,7 @@ export function RedactionStage() {
               style={{ opacity: 0, transform: "translate(-50%, -50%) rotate(-14deg) scale(1.7)" }}
               aria-hidden
             >
-              <svg viewBox="0 0 200 200" className="h-full w-full drop-shadow-[0_10px_30px_rgba(0,0,0,0.6)]">
-                <defs>
-                  <path id="seal-ring" d="M100 100 m-74 0 a74 74 0 1 1 148 0 a74 74 0 1 1 -148 0" />
-                </defs>
-                <circle cx="100" cy="100" r="96" fill="var(--bright)" />
-                <circle cx="100" cy="100" r="88" fill="none" stroke="var(--night)" strokeWidth="1.5" />
-                <circle cx="100" cy="100" r="60" fill="none" stroke="var(--night)" strokeWidth="1" strokeDasharray="2 3" />
-                <text fill="var(--night)" fontFamily="JetBrains Mono, monospace" fontSize="11" letterSpacing="3.2">
-                  <textPath href="#seal-ring" textLength="452" lengthAdjust="spacing">{redaction.sealRing}</textPath>
-                </text>
-                <text x="100" y="118" textAnchor="middle" fill="var(--night)" fontFamily="Inter Tight, sans-serif" fontWeight="600" fontSize="52" letterSpacing="-2">
-                  18+
-                </text>
-              </svg>
+              <Seal className="h-full w-full drop-shadow-[0_10px_30px_rgba(0,0,0,0.6)]" />
             </div>
           </figure>
         </div>

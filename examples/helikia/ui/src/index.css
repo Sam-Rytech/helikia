@@ -79,6 +79,30 @@
   color: var(--foreground);
 }
 
+/* A dark island inside a paper page (the Helikia module in the shop). */
+.night {
+  --background: var(--night);
+  --foreground: var(--cream);
+  --card: var(--umber);
+  --card-foreground: var(--cream);
+  --primary: var(--bright);
+  --primary-foreground: var(--night);
+  --secondary: var(--umber);
+  --secondary-foreground: var(--cream);
+  --muted: var(--umber);
+  --muted-foreground: rgb(255 243 194 / 0.62);
+  --accent: var(--bronze);
+  --accent-foreground: var(--cream);
+  --destructive: #ff8a6b;
+  --border: var(--bronze);
+  --input: var(--bronze);
+  --ring: var(--bright);
+  --pass: var(--bright);
+  --pass-soft: var(--umber);
+  background: var(--background);
+  color: var(--foreground);
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -201,8 +225,42 @@ html.lenis body { height: auto; }
     color var(--cta-dur) var(--cta-ease),
     transform var(--cta-dur) var(--cta-ease);
 }
-.cta-pill:hover { background-color: var(--cream); transform: scale(1.03); }
+.cta-pill:hover { transform: scale(1.03); }
 .cta-pill:active { transform: scale(0.98); }
+
+/* Something that just became true (checkout unlocks, a proof lands). */
+@keyframes unlock {
+  from { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.unlock-reveal { animation: unlock 700ms var(--ease-out) both; }
+@keyframes stamp {
+  0% { opacity: 0; transform: rotate(-16deg) scale(1.6); }
+  70% { opacity: 1; transform: rotate(-5deg) scale(0.96); }
+  100% { opacity: 1; transform: rotate(-6deg) scale(1); }
+}
+.stamp-in { animation: stamp 650ms var(--ease-out) both; }
+
+/* The checker's certificate: a double gold rule with corner marks. */
+.engraved {
+  position: relative;
+  border: 1px solid var(--gold);
+  outline: 1px solid var(--gold);
+  outline-offset: -8px;
+}
+.engraved::before,
+.engraved::after {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  background: var(--cream);
+  top: -9px;
+  left: -9px;
+}
+.engraved::after { left: auto; right: -9px; }
 
 /* Reveals stay visible without JS: hidden only once <html> has .js. */
 .js .reveal { opacity: 0; transform: translate3d(0, 24px, 0); }

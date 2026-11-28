@@ -3,12 +3,14 @@
 //   /shop    the demo merchant (no wallet: reads public state)
 //   /wallet  the holder (connects a Midnight wallet, proves provePass)
 //   /verify  the public checker (no wallet: reads public state)
-// Ejected from the new:ui template (it gates everything behind a wallet);
-// the wallet and provider plumbing below is still the template's.
+// The shop and the checker are paper (cream) pages; the wallet stays on the
+// dark ground, like the landing page. Ejected from the new:ui template; the
+// wallet and provider plumbing below is still the template's.
 import { useEffect, useState } from "react";
+import { Mark } from "@/components/landing/hero";
 import { WalletProvider } from "@/providers/wallet-context";
 import { MidnightProvidersProvider } from "@/providers/midnight-providers";
-import { NETS, NET_LABEL, type Net, initialContract, initialNet, rememberNet } from "@/lib/helikia-public";
+import { NETS, NET_LABEL, type Net, initialContract, initialNet, rememberNet, shortHex } from "@/lib/helikia-public";
 import { type Route, navigate, useRoute } from "@/lib/router";
 import { HomePage } from "@/pages/home";
 import { ShopPage } from "@/pages/shop";
@@ -16,9 +18,9 @@ import { WalletPage } from "@/pages/wallet";
 import { VerifyPage } from "@/pages/verify";
 
 const TABS: { route: Route; label: string }[] = [
-  { route: "shop", label: "Shop" },
-  { route: "wallet", label: "Wallet" },
-  { route: "verify", label: "Checker" },
+  { route: "shop", label: "shop" },
+  { route: "wallet", label: "wallet" },
+  { route: "verify", label: "checker" },
 ];
 
 const TITLES: Record<Route, string> = {
@@ -28,6 +30,11 @@ const TITLES: Record<Route, string> = {
   verify: "Check a pass · Helikia",
 };
 
+function go(e: React.MouseEvent, to: string) {
+  e.preventDefault();
+  navigate(to);
+}
+
 export function App() {
   const route = useRoute();
   useEffect(() => {
@@ -36,39 +43,44 @@ export function App() {
   const [net, setNet] = useState<Net>(initialNet);
   const contract = initialContract(net);
 
+  if (route === "home") {
+    return (
+      <WalletProvider>
+        <MidnightProvidersProvider>
+          <main>
+            <HomePage net={net} contract={contract} />
+          </main>
+        </MidnightProvidersProvider>
+      </WalletProvider>
+    );
+  }
+
+  const paper = route === "shop" || route === "verify";
+  const width = route === "shop" ? "max-w-5xl" : "max-w-3xl";
+
   return (
     <WalletProvider>
       <MidnightProvidersProvider>
-        <div className="min-h-screen bg-background text-foreground">
-          {route !== "home" && (
+        <div className={`flex min-h-screen flex-col ${paper ? "paper" : "bg-background text-foreground"}`}>
           <header className="border-b border-border">
-            <div className={`mx-auto flex max-w-3xl flex-wrap items-end justify-between gap-x-6 gap-y-3 px-4 pt-5`}>
+            <div className={`mx-auto flex ${width} flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4`}>
               <a
                 href="/"
-                className="pb-3"
-                onClick={(e) => {
-                  e.preventDefault();
-                  navigate("/");
-                }}
+                aria-label="helikia home"
+                className="flex items-center gap-2.5 text-lg font-medium tracking-[-0.02em]"
+                onClick={(e) => go(e, "/")}
               >
-                <p className="text-xl font-extrabold tracking-tight">Helikia</p>
-                <p className="text-sm text-muted-foreground">Prove you're 18 or over without showing your ID</p>
+                <Mark />
+                <span aria-hidden>helikia</span>
               </a>
-              <nav aria-label="Pages" className="flex gap-1">
+              <nav aria-label="Pages" className="flex items-center gap-7 text-sm">
                 {TABS.map((t) => (
                   <a
                     key={t.route}
                     href={`/${t.route}`}
                     aria-current={route === t.route ? "page" : undefined}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      navigate(`/${t.route}`);
-                    }}
-                    className={
-                      route === t.route
-                        ? "border-b-2 border-foreground px-3 pb-3 text-sm font-semibold"
-                        : "border-b-2 border-transparent px-3 pb-3 text-sm text-muted-foreground hover:text-foreground"
-                    }
+                    onClick={(e) => go(e, `/${t.route}`)}
+                    className={`nav-link ${route === t.route ? "font-medium after:!scale-x-100" : "text-muted-foreground hover:text-foreground"}`}
                   >
                     {t.label}
                   </a>
@@ -76,48 +88,42 @@ export function App() {
               </nav>
             </div>
           </header>
-          )}
 
-          {route === "home" ? (
-            <main>
-              <HomePage net={net} contract={contract} />
-            </main>
-          ) : (
-            <main className="mx-auto flex max-w-3xl flex-col gap-10 px-4 py-8">
-              {route === "shop" && <ShopPage key={`${net}:${contract}`} net={net} contract={contract} />}
-              {route === "wallet" && <WalletPage net={net} />}
-              {route === "verify" && <VerifyPage net={net} contract={contract} />}
-              <PrivacyTable />
-            </main>
-          )}
+          <main className={`mx-auto flex w-full ${width} flex-1 flex-col gap-12 px-5 py-10 sm:py-14`}>
+            {route === "shop" && <ShopPage key={`${net}:${contract}`} net={net} contract={contract} />}
+            {route === "wallet" && <WalletPage net={net} />}
+            {route === "verify" && <VerifyPage net={net} contract={contract} />}
+            <PrivacyTable />
+          </main>
 
-          {route !== "home" && (
           <footer className="border-t border-border">
-            <div className={`mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-sm text-muted-foreground`}>
-              <p>Test credentials only. Built on Midnight.</p>
-              {route !== "wallet" && (
-                <label className="flex items-center gap-2">
-                  Network
-                  <select
-                    className="rounded-sm border border-border bg-card px-2 py-1 text-foreground"
-                    value={net}
-                    onChange={(e) => {
-                      const next = e.target.value as Net;
-                      rememberNet(next);
-                      setNet(next);
-                    }}
-                  >
-                    {NETS.map((n) => (
-                      <option key={n} value={n}>
-                        {NET_LABEL[n]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
+            <div className={`mx-auto flex ${width} flex-wrap items-center justify-between gap-4 px-5 py-5 text-muted-foreground`}>
+              <p className="hud">test credentials only · built on midnight</p>
+              <div className="hud flex flex-wrap items-center gap-x-5 gap-y-2">
+                {contract && <span>contract {shortHex(contract)}</span>}
+                {route !== "wallet" && (
+                  <label className="flex items-center gap-2">
+                    network
+                    <select
+                      className="rounded-full border border-border bg-transparent px-3 py-1 font-mono text-[11px] uppercase tracking-[0.1em] text-foreground"
+                      value={net}
+                      onChange={(e) => {
+                        const next = e.target.value as Net;
+                        rememberNet(next);
+                        setNet(next);
+                      }}
+                    >
+                      {NETS.map((n) => (
+                        <option key={n} value={n}>
+                          {NET_LABEL[n]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </div>
             </div>
           </footer>
-          )}
         </div>
       </MidnightProvidersProvider>
     </WalletProvider>
@@ -125,26 +131,40 @@ export function App() {
 }
 
 function PrivacyTable() {
+  const col = (title: string, items: string[], strong: boolean) => (
+    <div>
+      <h2 className={`hud ${strong ? "text-foreground" : "text-muted-foreground"}`}>{title}</h2>
+      <ul className="mt-3 divide-y divide-border border-y border-border text-sm">
+        {items.map((i) => (
+          <li key={i} className="py-2.5">
+            {i}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
   return (
-    <section className="grid gap-6 border-t border-border pt-8 sm:grid-cols-2">
-      <div>
-        <h2 className="font-semibold">What the shop saw</h2>
-        <ul className="mt-2 flex flex-col gap-1 text-sm text-muted-foreground">
-          <li>That a trusted issuer says you're 18 or over</li>
-          <li>Its own site id and checkout session</li>
-          <li>The hour of the check</li>
-          <li>A one-time code that stops reuse within the hour</li>
-        </ul>
-      </div>
-      <div>
-        <h2 className="font-semibold">What stayed on your device</h2>
-        <ul className="mt-2 flex flex-col gap-1 text-sm text-muted-foreground">
-          <li>Your name and birth date</li>
-          <li>Your document and its signature</li>
-          <li>Which issuer signed it</li>
-          <li>Anything linking this check to your other checks</li>
-        </ul>
-      </div>
+    <section className="mt-4 grid gap-8 sm:grid-cols-2" aria-label="What a pass shares">
+      {col(
+        "What the shop saw",
+        [
+          "That a trusted issuer says you're 18 or over",
+          "Its own site id and checkout session",
+          "The hour of the check",
+          "A one-time code that stops reuse within the hour",
+        ],
+        false,
+      )}
+      {col(
+        "What stayed on your device",
+        [
+          "Your name and birth date",
+          "Your document and its signature",
+          "Which issuer signed it",
+          "Anything linking this check to your other checks",
+        ],
+        true,
+      )}
     </section>
   );
 }

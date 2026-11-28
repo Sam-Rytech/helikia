@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CredentialCard } from "@/components/credential-card";
+import { Seal } from "@/components/seal";
 import { NoDustWarning } from "@/components/deployment-card";
 import { ProvingSettings } from "@/components/proving-settings";
 import { WalletWidget } from "@/components/wallet-widget";
@@ -220,8 +221,11 @@ export function WalletPage({ net }: { net: Net }) {
 
   return (
     <div className="flex flex-col gap-8">
-      <section className="flex flex-col gap-2">
-        <h2 className="text-2xl font-bold tracking-tight">Your Helikia wallet</h2>
+      <section className="flex flex-col gap-4">
+        <p className="hud text-gold">holder · midnight {NET_LABEL[walletNet].toLowerCase()}</p>
+        <h1 className="text-[clamp(36px,6vw,72px)] font-medium leading-[0.98] tracking-[-0.035em]">
+          Your Helikia <em className="serif text-bright">wallet</em>
+        </h1>
         <p className="max-w-prose text-muted-foreground">
           Your credential stays in this browser tab. A site gets a proof that you're 18 or over, never the
           credential itself.
@@ -229,8 +233,8 @@ export function WalletPage({ net }: { net: Net }) {
       </section>
 
       {import.meta.env.VITE_HOSTED_DEMO && (
-        <section className="rounded-lg border border-border bg-secondary p-5 text-sm">
-          <p className="font-semibold">Proving isn't available on this hosted demo</p>
+        <section className="rounded-[22px] border border-gold bg-umber p-6 text-sm">
+          <p className="font-medium text-bright">Proving isn't available on this hosted demo</p>
           <p className="mt-1 max-w-prose text-muted-foreground">
             A proof needs a Midnight wallet holding DUST on Preprod and a proof server near your browser (Helikia's
             proof relay). This site has neither, so the shop and the checker run live here, and the full proving flow
@@ -241,7 +245,7 @@ export function WalletPage({ net }: { net: Net }) {
 
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-lg font-semibold">Midnight wallet</h3>
+          <h2 className="hud text-muted-foreground">Midnight wallet</h2>
           <WalletWidget />
         </div>
         {status !== "connected" && (
@@ -256,7 +260,7 @@ export function WalletPage({ net }: { net: Net }) {
       </section>
 
       <section className="flex flex-col gap-3">
-        <h3 className="text-lg font-semibold">Credential</h3>
+        <h2 className="hud text-muted-foreground">Credential</h2>
         {cred ? (
           <CredentialCard
             cred={cred}
@@ -269,8 +273,8 @@ export function WalletPage({ net }: { net: Net }) {
           <label
             className={
               dragging
-                ? "flex cursor-pointer flex-col gap-2 rounded-lg border-2 border-dashed border-pass bg-pass-soft px-5 py-8 text-center"
-                : "flex cursor-pointer flex-col gap-2 rounded-lg border border-dashed border-border bg-card px-5 py-8 text-center hover:bg-secondary"
+                ? "flex cursor-pointer flex-col items-center gap-2 rounded-[28px] border-2 border-dashed border-bright bg-umber px-5 py-12 text-center"
+                : "flex cursor-pointer flex-col items-center gap-2 rounded-[28px] border border-dashed border-gold px-5 py-12 text-center transition-colors hover:bg-umber"
             }
             onDragOver={(e) => {
               e.preventDefault();
@@ -283,7 +287,7 @@ export function WalletPage({ net }: { net: Net }) {
               void onFile(e.dataTransfer.files?.[0]);
             }}
           >
-            <span className="font-semibold">Import a test credential</span>
+            <span className="text-lg font-medium">Import a test credential</span>
             <span className="text-sm text-muted-foreground">
               Drop a creds/*.json file here, or click to choose one. It isn’t uploaded anywhere.
             </span>
@@ -299,9 +303,10 @@ export function WalletPage({ net }: { net: Net }) {
       </section>
 
       {asking ? (
-        <section aria-live="polite" className="flex flex-col gap-4 rounded-lg border-2 border-foreground bg-card p-5">
+        <section aria-live="polite" className="flex flex-col gap-5 rounded-[28px] border border-gold bg-umber p-6 sm:p-8">
           <div>
-            <h3 className="text-lg font-semibold">{siteLabel ?? "A site"} asks: are you 18 or over?</h3>
+            <p className="hud text-gold">a site is asking</p>
+            <h2 className="mt-2 text-2xl font-medium tracking-[-0.02em]">{siteLabel ?? "A site"} asks: are you 18 or over?</h2>
             <p className="mt-1 max-w-prose text-sm text-muted-foreground">
               It will learn yes or no. Not your name, your birth date, your document, or who issued it.
             </p>
@@ -310,6 +315,7 @@ export function WalletPage({ net }: { net: Net }) {
           {phase === "idle" || phase === "failed" ? (
             <div>
               <Button
+                size="lg"
                 disabled={!cred || !cred.over18 || !providers || !address || wrongNetwork || relayUp === false}
                 onClick={() => void prove()}
               >
@@ -336,26 +342,37 @@ export function WalletPage({ net }: { net: Net }) {
               )}
             </div>
           ) : (
-            <ol className="flex flex-col gap-2">
-              {STEPS.map((s) => {
+            <ol className="grid grid-cols-4 gap-2">
+              {STEPS.map((st, i) => {
                 const at = ORDER.indexOf(phase);
-                const me = ORDER.indexOf(s.phase);
+                const me = ORDER.indexOf(st.phase);
                 const state = me < at || phase === "done" ? "done" : me === at ? "now" : "todo";
                 return (
-                  <li key={s.phase} className="flex items-center gap-3 text-sm">
+                  <li key={st.phase} className="relative flex flex-col items-center gap-3 text-center">
+                    {i > 0 && (
+                      <span
+                        aria-hidden
+                        className={`absolute right-1/2 top-5 h-px w-full -translate-x-5 ${state === "todo" ? "bg-bronze" : "bg-bright"}`}
+                      />
+                    )}
                     <span
-                      className={
-                        state === "done"
-                          ? "h-2.5 w-2.5 rounded-full bg-pass"
-                          : state === "now"
-                            ? "h-2.5 w-2.5 animate-pulse rounded-full bg-foreground"
-                            : "h-2.5 w-2.5 rounded-full border border-border"
-                      }
                       aria-hidden
-                    />
-                    <span className={state === "todo" ? "text-muted-foreground" : ""}>
-                      {s.label}
-                      {state === "now" && (s.phase === "proving" || s.phase === "submitting") && ` (${elapsed}s)`}
+                      className={`relative flex h-10 w-10 items-center justify-center rounded-full border font-mono text-xs ${
+                        state === "done"
+                          ? "stamp-in border-bright bg-bright text-night"
+                          : state === "now"
+                            ? "border-bright text-bright"
+                            : "border-bronze text-cream/60"
+                      }`}
+                    >
+                      {state === "now" && <span className="absolute inset-0 animate-ping rounded-full border border-bright opacity-40" />}
+                      {state === "done" ? "✓" : String(i + 1).padStart(2, "0")}
+                    </span>
+                    <span className={`text-xs leading-snug sm:text-sm ${state === "todo" ? "text-muted-foreground" : ""}`}>
+                      {st.label}
+                      {state === "now" && (st.phase === "proving" || st.phase === "submitting") && (
+                        <span className="mt-1 block font-mono text-bright">{elapsed}s</span>
+                      )}
                     </span>
                   </li>
                 );
@@ -364,13 +381,15 @@ export function WalletPage({ net }: { net: Net }) {
           )}
 
           {phase === "done" && (
-            <div className="rounded-md bg-pass-soft p-4 text-sm text-pass">
-              <p className="font-semibold">{siteLabel ?? "The site"} now knows you're 18 or over.</p>
+            <div className="unlock-reveal flex flex-col gap-5 rounded-[22px] border border-bronze bg-night p-5 text-sm sm:flex-row sm:items-center">
+              <Seal className="stamp-in h-28 w-28 shrink-0" />
+              <div className="min-w-0">
+              <p className="text-lg font-medium">{siteLabel ?? "The site"} now knows you're 18 or over.</p>
               <p className="mt-1">
                 Checkout unlocks in the shop within a few seconds.{" "}
                 <a
                   href="/shop"
-                  className="font-semibold underline underline-offset-4"
+                  className="font-medium text-bright underline underline-offset-4"
                   onClick={(e) => {
                     e.preventDefault();
                     navigate(`/shop?${new URLSearchParams({ net: walletNet, contract: address }).toString()}`);
@@ -379,14 +398,15 @@ export function WalletPage({ net }: { net: Net }) {
                   Back to the shop
                 </a>
               </p>
-              {txId && <p className="mt-2 break-all font-mono text-xs">tx {txId}</p>}
+              {txId && <p className="mt-2 break-all font-mono text-xs text-muted-foreground">tx {txId}</p>}
+              </div>
             </div>
           )}
           {problem && <p className="text-sm text-destructive">{problem}</p>}
           {detail && (
             <details className="text-xs text-muted-foreground">
               <summary className="cursor-pointer">Technical details</summary>
-              <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-sm bg-secondary p-3 font-mono">
+              <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-[10px] bg-night p-3 font-mono">
                 {detail}
               </pre>
             </details>
@@ -396,7 +416,7 @@ export function WalletPage({ net }: { net: Net }) {
           )}
         </section>
       ) : (
-        <section className="rounded-lg border border-border bg-card p-5 text-sm text-muted-foreground">
+        <section className="rounded-[22px] border border-dashed border-bronze p-6 text-sm text-muted-foreground">
           No site is asking right now. Start from a shop's "Verify age with Helikia" button.
         </section>
       )}
