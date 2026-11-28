@@ -29,6 +29,7 @@ proof.
 
 | | |
 |---|---|
+| **Live demo** | **https://helikia-ten.vercel.app**: the shop and the checker run live against Preprod (no wallet needed). Proving needs a Midnight wallet with DUST and a nearby prover, so it isn't available on the hosted site; it's shown in the video and runs locally (below) |
 | Preprod contract | `df8884a5f8144d22de2b1f7c964982e3228c7b5d4e6dca4ef5faa06525844d47` (block 3594974) |
 | A real pass on Preprod | `provePass` tx id `00e3f2702c2ce326fcf3f436cb753cffa3c9b8b14464fdaa8c102cf15595c68d8e` (block 3595001; proof 70.7 s) |
 | A pass from a browser wallet | 1AM on Preprod, through `/wallet`: `provePass` tx id `000d3d0bc2a6e3d4d516448972e2b2bd51ae101c18ec2b61013136b3eaf2f57a21` (proof 50.6 s); the shop unlocked by itself |
@@ -119,6 +120,16 @@ cd ui && npm run dev                         # http://localhost:5173/shop
 ```
 
 New test credentials: `npm run issue -- --name dave --out creds/dave.json`.
+
+**Hosted demo (Vercel).** `examples/helikia/ui/scripts/build-hosted.sh` builds the site into
+`ui/.hosted`: Preprod reads go through the site's own read-only function
+(`ui/vercel/api/preprod-indexer.js`), so the Blockfrost key stays in the Vercel project's
+`BLOCKFROST_PROJECT_ID` setting and never ships in the page, and the 235 MB proving keys are
+left out. Then `cd ui/.hosted && vercel deploy --prod`.
+
+**Proving from the browser.** Run `npm run proof:up` and `npm run proof:relay` (with
+`BLOCKFROST_PROJECT_ID` set) next to the app, and choose "Helikia proof relay" under Proof
+settings on `/wallet`.
 
 ## Honest limits
 
