@@ -207,6 +207,17 @@ export function WalletPage({ net }: { net: Net }) {
         </p>
       </section>
 
+      {import.meta.env.VITE_HOSTED_DEMO && (
+        <section className="rounded-lg border border-border bg-secondary p-5 text-sm">
+          <p className="font-semibold">Proving isn't available on this hosted demo</p>
+          <p className="mt-1 max-w-prose text-muted-foreground">
+            A proof needs a Midnight wallet holding DUST on Preprod and a proof server near your browser (Helikia's
+            proof relay). This site has neither, so the shop and the checker run live here, and the full proving flow
+            is in the demo video. To prove yourself, run the app locally: see the README.
+          </p>
+        </section>
+      )}
+
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="text-lg font-semibold">Midnight wallet</h3>
