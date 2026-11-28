@@ -1,2 +1,6 @@
 # Helikia admin secret made by `npm run admin -- keygen` (or the first deploy). Secret: back it up, never commit.
 .helikia/
+
+# Hosted demo build output (examples/helikia/ui/scripts/build-hosted.sh)
+**/ui/.hosted/
+**/ui/.env.local.hosted-build-aside

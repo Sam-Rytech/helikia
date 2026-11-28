@@ -34,11 +34,18 @@ export function indexerFor(net: Net): { http: string; ws: string } {
         http: "https://indexer.preview.midnight.network/api/v4/graphql",
         ws: "wss://indexer.preview.midnight.network/api/v4/graphql/ws",
       };
-    case "preprod":
+    case "preprod": {
+      // The hosted demo reads Preprod through its own function
+      // (VITE_PREPROD_INDEXER_PROXY, e.g. /api/preprod-indexer), which adds
+      // the Blockfrost key on the server, so no key ships in the page. The
+      // wallet-free pages only make HTTP queries; the WebSocket URL is unused.
+      const proxy = (import.meta.env.VITE_PREPROD_INDEXER_PROXY as string | undefined)?.trim();
+      if (proxy) return { http: new URL(proxy, window.location.origin).toString(), ws: "wss://invalid.local/unused" };
       return {
         http: blockfrost("https://midnight-preprod.blockfrost.io/api/v0"),
         ws: blockfrost("wss://midnight-preprod.blockfrost.io/api/v0/ws"),
       };
+    }
   }
 }
 
