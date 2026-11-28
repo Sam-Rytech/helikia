@@ -68,8 +68,9 @@ export function VerifyPage({ net, contract }: { net: Net; contract: string }) {
       <section className="flex flex-col gap-2">
         <h2 className="text-2xl font-bold tracking-tight">Check a pass</h2>
         <p className="max-w-prose text-muted-foreground">
-          Read Helikia's public record on {NET_LABEL[net]} directly from a Midnight indexer. No wallet, and no
-          Helikia server in between.
+          {import.meta.env.VITE_PREPROD_INDEXER_PROXY && net === "preprod"
+            ? `Read Helikia's public record on ${NET_LABEL[net]} from a Midnight indexer, through this site's read-only proxy (it only adds the indexer's access key). No wallet needed. Run the app locally to read the indexer directly.`
+            : `Read Helikia's public record on ${NET_LABEL[net]} directly from a Midnight indexer. No wallet, and no Helikia server in between.`}
         </p>
       </section>
 
