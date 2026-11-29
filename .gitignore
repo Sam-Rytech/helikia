@@ -50,3 +50,6 @@ packages/*/LICENSE
 **/issuer/.keys/
 
 **/ui/.env.local
+
+# Demo video workspace (renders, audio, node_modules)
+demo-video/
