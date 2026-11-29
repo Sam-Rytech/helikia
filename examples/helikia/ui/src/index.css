@@ -196,9 +196,13 @@ html.lenis body { height: auto; }
   white-space: nowrap;
   user-select: none;
 }
-/* The film, graded into the colourway (a filter on the video, not an overlay). */
-.hero-film {
-  filter: sepia(1) saturate(2.4) hue-rotate(-8deg) brightness(0.95) contrast(1.08);
+/* The hero's live gold field. Without WebGL it falls back to a still gradient. */
+.gold-flow { background: var(--night); }
+.gold-flow[data-fallback] {
+  background:
+    radial-gradient(60% 50% at 70% 60%, rgb(183 132 0 / 0.35), transparent 70%),
+    radial-gradient(40% 35% at 30% 30%, rgb(74 50 0 / 0.6), transparent 70%),
+    var(--night);
 }
 .nav-link {
   position: relative;
