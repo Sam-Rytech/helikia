@@ -138,7 +138,7 @@ Preprod checklist (all go in the gitignored repo-root `.env.preprod`, in the Cod
 
 ### Monday 30 Nov — ship
 
-- [ ] Record the narrated demo video (3 minutes max) before 10:00
+- [x] Record the narrated demo video (3 minutes max): 1:58, https://youtu.be/OUB4yExVRM8
 - [ ] Submit on AKINDO by 12:00 WAT; check the submission page renders all links
 
 ## Submission checklist
@@ -150,7 +150,7 @@ The technical gate is automatic: missing any of these can disqualify the entry b
 - [x] Apache-2.0 `LICENSE` file at the root
 - [x] README with setup, demo, contract address and limits
 - [ ] Pitch deck link
-- [ ] Demo video link (public or unlisted)
+- [x] Demo video link (public or unlisted): https://youtu.be/OUB4yExVRM8
 - [ ] Progress description for this wave (what was built since the start of Wave 3)
 - [ ] Preprod contract address and at least one pass transaction hash in the submission text (values ready: see G4 evidence)
 

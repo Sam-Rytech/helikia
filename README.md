@@ -34,7 +34,7 @@ proof.
 | A real pass on Preprod | `provePass` tx id `00e3f2702c2ce326fcf3f436cb753cffa3c9b8b14464fdaa8c102cf15595c68d8e` (block 3595001; proof 70.7 s) |
 | A pass from a browser wallet | 1AM on Preprod, through `/wallet`: `provePass` tx id `000d3d0bc2a6e3d4d516448972e2b2bd51ae101c18ec2b61013136b3eaf2f57a21` (proof 50.6 s); the shop unlocked by itself |
 | Check it yourself | [the browser-wallet pass in the public checker](https://helikia-ten.vercel.app/verify?net=preprod&session=315cb7959ee11736a842ae753325788be6b8154fac0dedce460832080da3aa80): no wallet needed |
-| Video | _pending_ |
+| Video | https://youtu.be/OUB4yExVRM8 (1:58, narrated) |
 | Deck | https://claude.ai/artifact/ArpDE3yPaNFfPnYWzsPqdF |
 
 | Wallet | Shop, after the pass | Public checker (Preprod) |
