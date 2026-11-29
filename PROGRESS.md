@@ -11,7 +11,7 @@ Nov 26, 2026 · Omolayo Temitayo Samuel
 | Idea and name | Done: Helikia, private over-18 proof from a mobile ID |
 | Architecture | Done: see `ARCHITECTURE.md` |
 | AKINDO registration (Discord + Telegram IDs) | To do Thursday |
-| Current gate | All gates passed; browser-wallet pass on Preprod verified (1AM, 27 Nov). Repo public, deck finished, video rendered. Left: upload the video, share the deck, submit |
+| Current gate | All gates passed; browser-wallet pass on Preprod verified (1AM, 27 Nov). Submitted to AKINDO Wave 3 on 29 Nov: public repo, live demo, video, deck. Nothing left for Wave 3 |
 
 Rule for this file: tick a gate only with evidence (a command's output, a transaction hash, a screenshot) pasted under it.
 
@@ -97,7 +97,7 @@ G1 is the project's biggest risk. If G1 and its fallback both fail on Thursday, 
 
 ### Thursday 26 Nov — prove it can work
 
-- [ ] Register on AKINDO for Wave 3 (Discord and Telegram IDs)
+- [x] Register on AKINDO for Wave 3 (Discord and Telegram IDs)
 - [x] Create the public GitHub repo `helikia`: Apache-2.0 licence, topic `midnightntwrk` (public 29 Nov)
 - [x] Install Node 22, Docker, Compact toolchain 0.36.1; copy `midnight-examples` and scaffold `examples/helikia` (BUILD.md §2), in the Codespace; `npm run env:up` still to run
 - [ ] Install the Midnight Expert and Kapa MCP plugins
@@ -139,7 +139,7 @@ Preprod checklist (all go in the gitignored repo-root `.env.preprod`, in the Cod
 ### Monday 30 Nov — ship
 
 - [x] Record the narrated demo video (3 minutes max): 1:58, https://youtu.be/OUB4yExVRM8
-- [ ] Submit on AKINDO by 12:00 WAT; check the submission page renders all links
+- [x] Submit on AKINDO by 12:00 WAT: submitted 29 Nov
 
 ## Submission checklist
 
@@ -149,10 +149,10 @@ The technical gate is automatic: missing any of these can disqualify the entry b
 - [x] Public GitHub repo with the `midnightntwrk` topic
 - [x] Apache-2.0 `LICENSE` file at the root
 - [x] README with setup, demo, contract address and limits
-- [ ] Pitch deck link
+- [x] Pitch deck link: https://drive.google.com/file/d/19i59nlv5PPRSVrTN1-wsAzj3MV0JeqWK/view?usp=sharing
 - [x] Demo video link (public or unlisted): https://youtu.be/OUB4yExVRM8
-- [ ] Progress description for this wave (what was built since the start of Wave 3)
-- [ ] Preprod contract address and at least one pass transaction hash in the submission text (values ready: see G4 evidence)
+- [x] Progress description for this wave (what was built since the start of Wave 3)
+- [x] Preprod contract address and at least one pass transaction hash in the submission text
 
 ## Risks and decisions
 
