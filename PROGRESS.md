@@ -11,7 +11,7 @@ Nov 26, 2026 · Omolayo Temitayo Samuel
 | Idea and name | Done: Helikia, private over-18 proof from a mobile ID |
 | Architecture | Done: see `ARCHITECTURE.md` |
 | AKINDO registration (Discord + Telegram IDs) | To do Thursday |
-| Current gate | All gates passed; browser-wallet pass on Preprod verified (1AM, 27 Nov). Left: deck, video, make repo public, submit |
+| Current gate | All gates passed; browser-wallet pass on Preprod verified (1AM, 27 Nov). Repo public, deck finished, video rendered. Left: upload the video, share the deck, submit |
 
 Rule for this file: tick a gate only with evidence (a command's output, a transaction hash, a screenshot) pasted under it.
 
@@ -98,7 +98,7 @@ G1 is the project's biggest risk. If G1 and its fallback both fail on Thursday, 
 ### Thursday 26 Nov — prove it can work
 
 - [ ] Register on AKINDO for Wave 3 (Discord and Telegram IDs)
-- [ ] Create the public GitHub repo `helikia`: Apache-2.0 licence, topic `midnightntwrk`, empty README
+- [x] Create the public GitHub repo `helikia`: Apache-2.0 licence, topic `midnightntwrk` (public 29 Nov)
 - [x] Install Node 22, Docker, Compact toolchain 0.36.1; copy `midnight-examples` and scaffold `examples/helikia` (BUILD.md §2), in the Codespace; `npm run env:up` still to run
 - [ ] Install the Midnight Expert and Kapa MCP plugins
 - [ ] Create a Blockfrost account + Midnight Preprod project (BLOCKFROST_PROJECT_ID, needed Saturday)
@@ -130,10 +130,10 @@ Preprod checklist (all go in the gitignored repo-root `.env.preprod`, in the Cod
 
 ### Sunday 29 Nov — make it judgeable
 
-- [ ] README: problem, demo link, contract address, transaction hashes, public/private table, trap counts, known limits, how to run
+- [x] README: problem, demo link, contract address, transaction hashes, public/private table, trap counts, known limits, how to run
 - [ ] Run Tell on the repo; fix what it flags; put the grade in the README
 - [x] CI that runs the simulator tests on push (`.github/workflows/helikia.yml`, green)
-- [ ] Deck (problem, demo, how it works, who pays, roadmap, team)
+- [x] Deck (problem, demo, how it works, who pays, roadmap, team)
 - [ ] Stretch, only if everything above is ticked: device binding, then DUST sponsorship
 
 ### Monday 30 Nov — ship
@@ -146,9 +146,9 @@ Preprod checklist (all go in the gitignored repo-root `.env.preprod`, in the Cod
 The technical gate is automatic: missing any of these can disqualify the entry before a judge reads it.
 
 - [x] Compact contract compiles with toolchain 0.36.1
-- [ ] Public GitHub repo with the `midnightntwrk` topic
+- [x] Public GitHub repo with the `midnightntwrk` topic
 - [x] Apache-2.0 `LICENSE` file at the root
-- [ ] README with setup, demo, contract address and limits
+- [x] README with setup, demo, contract address and limits
 - [ ] Pitch deck link
 - [ ] Demo video link (public or unlisted)
 - [ ] Progress description for this wave (what was built since the start of Wave 3)
@@ -189,6 +189,7 @@ The technical gate is automatic: missing any of these can disqualify the entry b
 | 27 Nov | 1AM's DUST sponsored by our script wallets (`npm run sponsor:dust`: Alice → 3000 NIGHT → Bob, registered with 1AM's DUST address as receiver) | 1AM's own "Generate DUST" always failed for the same dead-node reason |
 | 28 Nov | Hosted demo on Vercel: shop and checker only, reads through a read-only function that holds the Blockfrost key | Judges can open a real link that reads Preprod. The key stays server-side. Proving isn't hosted: it needs a wallet with DUST plus an always-on prover; the wallet page says so and points to the video |
 | 28 Nov | Landing page at `/` (the shop moved to `/shop`): the credential card as the hero object, its fields redacting on scroll (auto-play on narrow screens) until only “Over 18: Yes” is lit; a live strip read from Preprod; four steps with real screens; today vs Helikia | Judges and users landed mid-story on the demo shop. Patterns taken from atto, nutus, shamar and redline (one hero object that is the idea, plain-pain headline, live proof in mono, real UI in place of description), not their visuals |
-| 28 Nov | Full visual redesign in a six-swatch gold colourway (#2B1D00 #4A3200 #7A5200 #B78400 #F5D76A #FFF3C2, plus a #0B0800 ground); Inter Tight, Instrument Serif, JetBrains Mono. Landing: graded film hero with staggered words and live stats, a pinned licence that redacts down to an 18+ seal, today vs Helikia, a drawn route with a clock, a fitted wordmark. Shop and checker are cream paper (the checker shows a certificate), the wallet stays dark. One rAF loop drives Lenis and every scroll section (gsap, @gsap/react, lenis added to the UI only) | The first design read as generic. Checked: contrast ≥4.9:1 for every text pair in use (AA), no sideways scroll at 390/768/1280/1920, reduced motion stops the film and the word animation, visible focus on every tab stop, 68 UI tests, production build. Deployed to helikia-ten.vercel.app (commit cadb796) |
+| 28 Nov | Full visual redesign in a six-swatch gold colourway (#2B1D00 #4A3200 #7A5200 #B78400 #F5D76A #FFF3C2, plus a #0B0800 ground); Inter Tight, Instrument Serif, JetBrains Mono. Landing: graded film hero with staggered words and live stats, a pinned licence that redacts down to an 18+ seal, today vs Helikia, a drawn route with a clock, a fitted wordmark. Shop and checker are cream paper (the checker shows a certificate), the wallet stays dark. One rAF loop drives Lenis and every scroll section (gsap, @gsap/react, lenis added to the UI only) | The first design read as generic. Checked: contrast ≥4.9:1 for every text pair in use (AA), no sideways scroll at 390/768/1280/1920, reduced motion stops the film and the word animation, visible focus on every tab stop, 68 UI tests, production build. Deployed to helikia-ten.vercel.app (commit 07ee42f) |
+| 29 Nov | Repo made public as a fresh `Sam-Rytech/helikia` with rewritten history; the old repo was renamed `helikia-private` and kept private | 24 commits from 26 Nov carried a personal email; they were rewritten to the GitHub no-reply address (files identical, commit ids changed). A rewrite in place couldn't reach Dependabot's PR #1, which GitHub keeps permanently, so the public repo starts clean. Checked first: no secret value (Blockfrost key, wallet seeds, private-state password, admin secret, issuer key) appears anywhere in history |
 
 Add a row here every time a gate fails or scope changes.
