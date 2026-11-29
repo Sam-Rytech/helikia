@@ -1,4 +1,4 @@
-// The hero: a full-screen graded film, three oversized lowercase words
+// The hero: live liquid gold (drawn on the GPU, never looping), three oversized lowercase words
 // staggered across it, a short lede, and three numbers pinned to the corners.
 // The words rise out of masks once on load (GSAP, skipped for reduced motion).
 import { useEffect, useRef, useState } from "react";
@@ -7,7 +7,8 @@ import { useGSAP } from "@gsap/react";
 import { hero, nav } from "@/content";
 import { type Net, readPublicLedger } from "@/lib/helikia-public";
 import { navigate } from "@/lib/router";
-import { prefersReducedMotion, scrollToTarget } from "@/lib/scroll-engine";
+import { scrollToTarget } from "@/lib/scroll-engine";
+import { GoldFlow } from "./gold-flow";
 
 gsap.registerPlugin(useGSAP);
 
@@ -58,7 +59,6 @@ export function usePasses(net: Net, contract: string): string | null {
 
 export function Hero({ passes }: { passes: string | null }) {
   const root = useRef<HTMLElement>(null);
-  const film = useRef<HTMLVideoElement>(null);
 
   useGSAP(
     () => {
@@ -70,14 +70,6 @@ export function Hero({ passes }: { passes: string | null }) {
     },
     { scope: root },
   );
-
-  // The film is ambient; with reduced motion it stays on its first frame.
-  useEffect(() => {
-    const v = film.current;
-    if (!v) return;
-    if (prefersReducedMotion()) v.pause();
-    else v.play().catch(() => {});
-  }, []);
 
   const [w1, w2, w3] = hero.words;
   const stat = (value: string, label: string) => (
@@ -91,16 +83,7 @@ export function Hero({ passes }: { passes: string | null }) {
 
   return (
     <section ref={root} className="relative h-svh min-h-[640px] overflow-hidden bg-night text-cream" aria-label="Helikia">
-      <video
-        ref={film}
-        className="hero-film absolute inset-0 h-full w-full object-cover"
-        src="/hero.mp4"
-        muted
-        loop
-        playsInline
-        preload="auto"
-        aria-hidden
-      />
+      <GoldFlow className="absolute inset-0 h-full w-full" />
 
       {/* Nav */}
       <header className="hero-fade absolute inset-x-0 top-0 z-20 flex items-center justify-between px-[3vw] py-5">
